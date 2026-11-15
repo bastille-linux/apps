@@ -162,6 +162,13 @@ class ComposeWindow(Adw.Window):
 class MailWindow(Adw.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app)
+        try:    # Bastille design kit: same look as Settings
+            import sys as _sys
+            _sys.path.insert(0, "/usr/local/lib/bastille-shell")
+            import bdesign as _bd
+            _bd.apply(self)
+        except Exception:  # noqa: BLE001
+            pass
         try:    # double-click the top bar to maximise (fill the screen without fullscreen)
             import sys as _sys
             _sys.path.insert(0, "/usr/local/lib/bastille-shell")
