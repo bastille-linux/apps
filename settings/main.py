@@ -1079,7 +1079,7 @@ class AppArmorPage(Gtk.ScrolledWindow):
         except Exception:
             pass
         return [("bastille-browser", "enforce"), ("bastille-terminal", "enforce"),
-                ("bastille-mail", "enforce"), ("bastille-messages", "enforce"),
+                ("bastille-communications", "enforce"),
                 ("evince", "enforce"), ("libreoffice", "complain")]
 
 

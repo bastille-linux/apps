@@ -8,9 +8,8 @@ GTK4 native apps for Bastille OS. Fetched by the first-boot wizard — not baked
 | Calendar | `com.bastille.calendar` | Offline calendar with Mail/Messages event detection |
 | Documents | `com.bastille.documents` | LibreOffice Writer launcher with age decrypt |
 | Files | `com.bastille.files` | File manager with age/GPG encryption badges |
-| Mail | `com.bastille.mail` | Encrypted mail — Guerrilla Mail disposable + PGP |
 | Maps | `com.bastille.maps` | Offline maps viewer |
-| Messages | `com.bastille.messages` | Signal / Session / GPG messaging hub |
+| Communications | `com.bastille.communications` | Mail plus Signal / Session / GPG messaging hub |
 | Music | `com.bastille.music` | Local music player (GStreamer) |
 | Notes | `com.bastille.notes` | Encrypted notes — PIN lock + markdown preview |
 | Presentations | `com.bastille.presentations` | LibreOffice Impress launcher |

@@ -317,7 +317,7 @@ class CalendarWindow(Adw.ApplicationWindow):
                 pass
 
     def add_detected_event(self, title: str, date_hint: str = "", source: str = "Mail"):
-        """Called by bastille-mail when it detects a calendar event."""
+        """Called by Bastille Communications when it detects a calendar event."""
         key = self._key()
         ev = {"title": title, "time": date_hint, "type": "Detected", "source": source, "notes": ""}
         self._events.setdefault(key, []).append(ev)
