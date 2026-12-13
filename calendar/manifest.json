@@ -1,8 +1,8 @@
 {
   "id": "com.bastille.calendar",
   "name": "Calendar",
-  "description": "Offline calendar with event detection",
-  "version": "0.2.1",
+  "description": "Offline calendar: day/week/month, detected events from Mail and Messages",
+  "version": "0.3.0",
   "exec": "main.py",
   "deps": [
     "python3-gi",

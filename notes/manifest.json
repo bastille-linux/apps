@@ -1,8 +1,8 @@
 {
   "id": "com.bastille.notes",
   "name": "Notes",
-  "description": "Encrypted local notes with PIN lock and markdown",
-  "version": "0.2.1",
+  "description": "Encrypted notes with PIN lock, tags and rendered Markdown",
+  "version": "0.3.0",
   "exec": "main.py",
   "deps": [
     "python3-gi",

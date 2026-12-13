@@ -21,9 +21,10 @@ import icons     # noqa: E402  gradient badges for the sidebar
 import system    # noqa: E402  Wi-Fi / Bluetooth / volume helpers shared with the shell
 import bdesign   # noqa: E402  flat dark design kit (Settings mockup look)
 import bset_pages as bp  # noqa: E402  pages built on the design kit
+import bset_extra as bx  # noqa: E402  richer pages (updates, appearance, power, input, sound, display…)
 
 APP_ID = "org.bastilleos.Settings"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 
 BASTILLE_ACCENT = "#4f8fd4"
 
@@ -802,23 +803,25 @@ class UpdatesPage(Gtk.ScrolledWindow):
 
         ug = Adw.PreferencesGroup()
         ug.set_title("OS updates")
-        ug.set_description("In-place squashfs update verified against GitHub Releases SHA256")
+        ug.set_description("In-place update verified against GitHub Releases SHA256 (updated in place via 1.0.1)")
 
         ver = read_file("/etc/bastille/version", "unknown")
         r_ver = Adw.ActionRow()
         r_ver.set_title("Installed version")
-        r_ver.set_subtitle(ver)
+        cn = read_file("/etc/bastille/codename", "").strip()
+        r_ver.set_subtitle(f"{ver}  \u201c{cn}\u201d" if cn else ver)
         ug.add(r_ver)
 
         r_check = Adw.ActionRow()
         r_check.set_title("Check for updates")
-        r_check.set_subtitle("Queries GitHub Releases API")
+        r_check.set_subtitle("Compares this image with the newest GitHub release")
         r_check.set_activatable(True)
         btn = Gtk.Button.new_with_label("Check now")
         btn.add_css_class("pill")
         btn.set_valign(Gtk.Align.CENTER)
         btn.connect("clicked", lambda _: self._check_update())
         r_check.add_suffix(btn)
+        self._check_btn, self._check_row = btn, r_check
         ug.add(r_check)
 
         r_auto = BastilleRow("Check at boot", "Run bastille-update check on startup",
@@ -829,16 +832,37 @@ class UpdatesPage(Gtk.ScrolledWindow):
         self.set_child(box)
 
     def _check_update(self):
-        try:
-            out = subprocess.check_output(
-                ["bastille-update", "check"], text=True, stderr=subprocess.STDOUT, timeout=30)
-            dlg = Adw.MessageDialog.new(None)
-            dlg.set_heading("Update check")
-            dlg.set_body(out.strip())
+        """Run the (root-only) updater through pkexec off the UI thread and show whatever it says."""
+        import threading
+        self._check_btn.set_sensitive(False)
+        self._check_row.set_subtitle("Checking GitHub…")
+
+        def work():
+            try:
+                r = subprocess.run(["pkexec", "/usr/local/sbin/bastille-update", "check"],
+                                   capture_output=True, text=True, timeout=60)
+                out = ((r.stdout or "") + (r.stderr or "")).replace("bastille-update: ", "").strip()
+                rc = r.returncode
+            except Exception as e:  # noqa: BLE001
+                out, rc = f"Could not run the updater: {e}", 1
+            GLib.idle_add(done, rc, out)
+
+        def done(rc, out):
+            self._check_btn.set_sensitive(True)
+            if rc == 0:
+                headline, sub = "Up to date", "You are running the latest release"
+            elif rc == 2:
+                headline, sub = "Update available", "A newer release is on GitHub"
+            else:
+                headline, sub = "Check failed", "Could not reach GitHub"
+            self._check_row.set_subtitle(sub)
+            dlg = Adw.MessageDialog.new(self.get_root())
+            dlg.set_heading(headline)
+            dlg.set_body(out or "No output from the updater.")
             dlg.add_response("ok", "OK")
             dlg.present()
-        except Exception as e:
-            print(str(e), file=sys.stderr)
+            return False
+        threading.Thread(target=work, daemon=True).start()
 
 
 class ApplicationsPage(Gtk.ScrolledWindow):
@@ -1399,9 +1423,9 @@ NAV_ITEMS = [   # (section, [(page name, glyph, page class)])
     ("System", [
         ("About", "info", bp.AboutPage),
         ("Performance", "cpu", bp.PerformancePage),
-        ("Power", "battery", bp.PowerPage),
-        ("Display", "display", DisplaysPage),
-        ("Sound", "volume", SoundPage),
+        ("Power", "battery", bx.PowerPage),
+        ("Display", "display", bx.DisplayPage),
+        ("Sound", "volume", bx.SoundPage),
         ("Printers", "printer", bp.PrintersPage),
         ("Persistence", "hdd", PersistencePage),
         ("Kernel & Boot", "gear", KernelBootPage),
@@ -1427,15 +1451,15 @@ NAV_ITEMS = [   # (section, [(page name, glyph, page class)])
         ("Installed Apps", "apps", ApplicationsPage),
         ("Flatpak Sandbox", "layers", bp.FlatpakPage),
         ("Software Updates", "download", UpdatesIntegrityPage),
-        ("Bastille Updates", "refresh", UpdatesPage),
+        ("Bastille Updates", "refresh", bx.UpdatesPage),
     ]),
     ("User", [
         ("Accounts", "user", UsersPage),
         ("Internet Accounts", "globe", InternetAccountsPage),
-        ("Notifications", "bell", bp.NotificationsPage),
-        ("Language & Region", "globe", bp.LanguagePage),
-        ("Accessibility", "access", bp.AccessibilityPage),
-        ("Appearance", "sparkle", AppearancePage),
+        ("Notifications", "bell", bx.NotificationsPage),
+        ("Language & Region", "globe", bx.LanguagePage),
+        ("Accessibility", "access", bx.AccessibilityPage),
+        ("Appearance", "sparkle", bx.AppearancePage),
     ]),
     ("Hardware", [
         ("USB Devices", "usb", bp.UsbPage),
@@ -1443,8 +1467,8 @@ NAV_ITEMS = [   # (section, [(page name, glyph, page class)])
         ("Hardware Security", "cpu", HardwareSecurityPage),
         ("Bluetooth", "bt", BluetoothPage),
         ("Camera & Mic", "camera", bp.CameraMicPage),
-        ("Keyboard", "keyboard", bp.KeyboardPage),
-        ("Mouse & Touchpad", "sliders", bp.MousePage),
+        ("Keyboard", "keyboard", bx.KeyboardPage),
+        ("Mouse & Touchpad", "sliders", bx.MousePage),
     ]),
 ]
 
@@ -1543,7 +1567,11 @@ class BastilleSettings(Adw.ApplicationWindow):
         outer.append(root)
         self.set_content(outer)
 
-        first = self._rows.get("Security & Privacy")
+        requested = getattr(app, "requested_page", "")
+        initial = {"network": "Wi-Fi & Network", "wifi": "Wi-Fi & Network",
+                   "appearance": "Appearance", "security": "Security & Privacy",
+                   "language": "Language & Region", "region": "Language & Region"}.get(requested.lower())
+        first = self._rows.get(initial) or self._rows.get("Security & Privacy")
         if first:
             self.nav.select_row(first)
 
@@ -1602,4 +1630,7 @@ class BastilleSettingsApp(Adw.Application):
 
 if __name__ == "__main__":
     app = BastilleSettingsApp()
-    sys.exit(app.run(sys.argv))
+    args = sys.argv[1:]
+    if len(args) == 2 and args[0] == "--page":
+        app.requested_page = args[1]
+    sys.exit(app.run([sys.argv[0]]))

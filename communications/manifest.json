@@ -1,13 +1,12 @@
 {
   "id": "com.bastille.communications",
   "name": "Communications",
-  "description": "Mail and private messaging in one Bastille app",
-  "version": "0.3.1",
+  "description": "Mail and Messages in one window",
+  "version": "0.4.0",
   "exec": "main.py",
   "deps": [
     "python3-gi",
     "gir1.2-gtk-4.0",
-    "gir1.2-adw-1",
-    "gir1.2-soup-3.0"
+    "gir1.2-adw-1"
   ]
 }

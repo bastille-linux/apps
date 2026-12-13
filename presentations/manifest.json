@@ -1,12 +1,14 @@
 {
   "id": "com.bastille.presentations",
   "name": "Presentations",
-  "description": "Editable local slide workspace with LibreOffice Impress handoff",
-  "version": "0.3.1",
+  "description": "Slide editor with themes, present mode and PDF/PPTX export",
+  "version": "0.4.0",
   "exec": "main.py",
   "deps": [
     "python3-gi",
     "gir1.2-gtk-4.0",
-    "gir1.2-adw-1"
+    "gir1.2-adw-1",
+    "python3-gi-cairo",
+    "python3-cairo"
   ]
 }

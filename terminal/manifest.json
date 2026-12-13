@@ -1,8 +1,13 @@
 {
   "id": "com.bastille.terminal",
   "name": "Terminal",
-  "description": "Multi-tab terminal emulator",
-  "version": "0.1.0",
+  "description": "Terminal with tabs, split panes and font/cursor settings",
+  "version": "0.2.0",
   "exec": "main.py",
-  "deps": ["python3-gi","gir1.2-gtk-4.0","gir1.2-adw-1","python3-vte2.91"]
+  "deps": [
+    "python3-gi",
+    "gir1.2-gtk-4.0",
+    "gir1.2-adw-1",
+    "python3-vte2.91"
+  ]
 }
