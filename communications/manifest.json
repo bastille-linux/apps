@@ -2,7 +2,7 @@
   "id": "com.bastille.communications",
   "name": "Communications",
   "description": "Mail and private messaging in one Bastille app",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "exec": "main.py",
   "deps": [
     "python3-gi",

@@ -1,0 +1,209 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Mail</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.42.0/dist/tabler-icons.min.css">
+<style>
+:root{--s0:#0b0b0b;--s1:#151515;--s2:#1a1a19;--s3:#1e1e1d;--b:rgba(255,255,255,.10);--tp:#f0efec;--ts:#c3c2b7;--tm:#898781;--ac:#2a78d6;--gr:#009300;--re:#d03b3b;--am:#fab219;--r:8px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1024px;height:680px;background:var(--s0);font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--tp);overflow:hidden;display:flex;flex-direction:column}
+.titlebar{height:40px;background:var(--s1);border-bottom:1px solid var(--b);display:flex;align-items:center;padding:0 16px;flex-shrink:0}
+.dots{display:flex;gap:7px;margin-right:14px}.dot{width:12px;height:12px;border-radius:50%}
+.title{flex:1;text-align:center;font-size:13px;color:var(--tm);font-weight:500}
+.btn-sm{padding:4px 12px;border-radius:6px;font-size:11px;cursor:pointer;border:none;font-family:inherit;background:var(--ac);color:#fff;font-weight:600}
+.body{flex:1;display:flex;overflow:hidden}
+/* Sidebar */
+.nav{width:180px;background:var(--s1);border-right:1px solid var(--b);padding:10px 8px;flex-shrink:0;overflow-y:auto}
+.nav-label{font-size:10px;font-weight:600;color:var(--tm);text-transform:uppercase;letter-spacing:.06em;padding:6px 8px 3px}
+.nav-item{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:var(--r);cursor:pointer;font-size:12px;color:var(--ts);margin-bottom:1px}
+.nav-item:hover{background:var(--s2)}
+.nav-item.active{background:rgba(42,120,214,.12);color:var(--tp)}
+.nav-item.active i{color:var(--ac)}
+.nav-item i{font-size:14px;color:var(--tm)}
+.nav-badge{margin-left:auto;background:var(--ac);color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px}
+/* Disposable address widget */
+.disp-card{background:var(--s2);border:1px solid var(--b);border-radius:var(--r);padding:8px 10px;margin:8px 0}
+.disp-label{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--am);margin-bottom:4px;display:flex;align-items:center;gap:4px}
+.disp-addr{font-size:10px;color:var(--tp);font-family:monospace;word-break:break-all;line-height:1.4;margin-bottom:4px}
+.disp-actions{display:flex;gap:4px}
+.disp-btn{flex:1;padding:3px 6px;border-radius:4px;font-size:9px;cursor:pointer;border:1px solid var(--b);background:transparent;color:var(--tm);font-family:inherit;text-align:center}
+.disp-btn.new{background:rgba(42,120,214,.15);border-color:rgba(42,120,214,.3);color:var(--ac)}
+/* List */
+.list{width:280px;border-right:1px solid var(--b);display:flex;flex-direction:column;flex-shrink:0}
+.list-header{padding:10px 12px;border-bottom:1px solid var(--b);display:flex;align-items:center;gap:8px}
+.search{flex:1;display:flex;align-items:center;gap:6px;background:var(--s2);border:1px solid var(--b);border-radius:6px;padding:5px 8px}
+.search i{color:var(--tm);font-size:12px}.search span{font-size:12px;color:var(--tm)}
+.msgs{flex:1;overflow-y:auto}
+.msgs::-webkit-scrollbar{width:4px}.msgs::-webkit-scrollbar-thumb{background:var(--b)}
+.msg-row{padding:10px 12px;border-bottom:1px solid var(--b);cursor:pointer}
+.msg-row:hover{background:var(--s2)}
+.msg-row.active{background:rgba(42,120,214,.10);border-left:2px solid var(--ac);padding-left:10px}
+.msg-row.unread .msg-sender{font-weight:700;color:var(--tp)}
+.msg-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px}
+.msg-sender{font-size:12px;color:var(--ts)}
+.msg-time{font-size:10px;color:var(--tm)}
+.msg-subject{font-size:12px;color:var(--tp);margin-bottom:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.msg-preview{font-size:11px;color:var(--tm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.msg-tags{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}
+.tag{font-size:9px;padding:1px 5px;border-radius:3px;font-weight:600}
+.tag-pgp{background:rgba(250,178,25,.14);color:#fab219;border:1px solid rgba(250,178,25,.25)}
+.tag-cal{background:rgba(0,147,0,.12);color:#3fb950;border:1px solid rgba(0,147,0,.2)}
+.tag-disp{background:rgba(42,120,214,.12);color:#7ab8f5;border:1px solid rgba(42,120,214,.2)}
+.tag-enc{background:rgba(208,59,59,.12);color:#f87171;border:1px solid rgba(208,59,59,.2)}
+/* Reading pane */
+.reading{flex:1;overflow-y:auto;padding:20px 24px}
+.reading::-webkit-scrollbar{width:4px}.reading::-webkit-scrollbar-thumb{background:var(--b)}
+.r-header{margin-bottom:16px}
+.r-subject{font-size:18px;font-weight:600;color:var(--tp);margin-bottom:8px}
+.r-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.r-avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#1a3a6b,#0d2244);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex-shrink:0}
+.r-from{flex:1}
+.r-name{font-size:13px;font-weight:500;color:var(--tp)}
+.r-addr{font-size:11px;color:var(--tm)}
+.r-time{font-size:11px;color:var(--tm)}
+.r-actions{display:flex;gap:6px}
+.r-btn{padding:4px 10px;border-radius:6px;font-size:11px;cursor:pointer;border:1px solid var(--b);background:transparent;color:var(--tm);font-family:inherit}
+.r-btn:hover{background:var(--s2)}
+/* PGP decrypt bar */
+.pgp-bar{background:rgba(0,147,0,.07);border:1px solid rgba(0,147,0,.2);border-radius:6px;padding:8px 12px;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.pgp-bar i{font-size:16px;color:#3fb950;flex-shrink:0}
+.pgp-status{flex:1}
+.pgp-title{font-size:12px;color:#3fb950;font-weight:600}
+.pgp-sub{font-size:10px;color:var(--tm)}
+/* Calendar detect bar */
+.cal-detect-bar{background:rgba(250,178,25,.07);border:1px solid rgba(250,178,25,.2);border-radius:6px;padding:8px 12px;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.cal-detect-bar i{font-size:16px;color:var(--am);flex-shrink:0}
+.cal-detect-info{flex:1}
+.cal-detect-title{font-size:12px;color:var(--am);font-weight:600}
+.cal-detect-time{font-size:11px;color:var(--ts)}
+.cal-add-btn{padding:4px 10px;border-radius:6px;font-size:11px;cursor:pointer;background:rgba(250,178,25,.15);border:1px solid rgba(250,178,25,.3);color:var(--am);font-family:inherit;font-weight:600}
+.r-body{font-size:13px;color:var(--ts);line-height:1.75}
+.r-body p{margin-bottom:10px}
+.r-body pre{background:var(--s2);border:1px solid var(--b);border-radius:4px;padding:10px;font-family:monospace;font-size:11px;color:#7ab8f5;overflow-x:auto;margin-bottom:10px;word-break:break-all;white-space:pre-wrap}
+.attachment{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--s2);border:1px solid var(--b);border-radius:6px;margin-top:12px}
+.attachment i{font-size:18px;color:var(--ac)}
+.att-name{font-size:12px;color:var(--tp)}
+.att-size{font-size:10px;color:var(--tm)}
+</style></head><body>
+<div class="titlebar">
+  <div class="dots"><div class="dot" style="background:#ff5f57"></div><div class="dot" style="background:#febc2e"></div><div class="dot" style="background:#28c840"></div></div>
+  <div class="title">Mail</div>
+  <button class="btn-sm">Compose</button>
+</div>
+<div class="body">
+  <div class="nav">
+    <div class="nav-label">Mailboxes</div>
+    <div class="nav-item active"><i class="ti ti-inbox"></i>Inbox<span class="nav-badge">3</span></div>
+    <div class="nav-item"><i class="ti ti-send"></i>Sent</div>
+    <div class="nav-item"><i class="ti ti-file"></i>Drafts</div>
+    <div class="nav-item"><i class="ti ti-archive"></i>Archive</div>
+    <div class="nav-item"><i class="ti ti-trash"></i>Trash</div>
+    <div class="nav-label" style="margin-top:6px">Accounts</div>
+    <div class="nav-item"><i class="ti ti-shield-check" style="color:#3fb950"></i>Personal (GPG)</div>
+    <div class="nav-item"><i class="ti ti-at" style="color:var(--am)"></i>Disposable</div>
+    <div class="nav-label" style="margin-top:6px">Temp Address</div>
+    <div class="disp-card">
+      <div class="disp-label"><i class="ti ti-clock-hour-4" style="font-size:11px"></i>Active · 23h left</div>
+      <div class="disp-addr">xk92m3@guerrillamail.com</div>
+      <div class="disp-actions">
+        <div class="disp-btn">Copy</div>
+        <div class="disp-btn new">New</div>
+      </div>
+    </div>
+    <div class="nav-item"><i class="ti ti-key"></i>Key Manager</div>
+    <div class="nav-item"><i class="ti ti-settings"></i>Accounts…</div>
+  </div>
+
+  <div class="list">
+    <div class="list-header">
+      <div class="search"><i class="ti ti-search"></i><span>Search…</span></div>
+    </div>
+    <div class="msgs">
+      <div class="msg-row active unread">
+        <div class="msg-meta"><span class="msg-sender">Bob M.</span><span class="msg-time">14:32</span></div>
+        <div class="msg-subject">Q4 Threat Model Agenda</div>
+        <div class="msg-preview">Agenda attached and PGP-signed. Meet Fr…</div>
+        <div class="msg-tags"><span class="tag tag-pgp">PGP Signed</span><span class="tag tag-cal">Event Detected</span></div>
+      </div>
+      <div class="msg-row unread">
+        <div class="msg-meta"><span class="msg-sender">xk92m3 (Guerrilla)</span><span class="msg-time">11:05</span></div>
+        <div class="msg-subject">Package shipping confirmation</div>
+        <div class="msg-preview">Your order #4422 has shipped…</div>
+        <div class="msg-tags"><span class="tag tag-disp">Disposable</span></div>
+      </div>
+      <div class="msg-row">
+        <div class="msg-meta"><span class="msg-sender">security@debian.org</span><span class="msg-time">09:00</span></div>
+        <div class="msg-subject">[SECURITY] DSA-5788: openssl</div>
+        <div class="msg-preview">Multiple vulnerabilities have been found…</div>
+        <div class="msg-tags"><span class="tag tag-enc">Unencrypted</span></div>
+      </div>
+      <div class="msg-row">
+        <div class="msg-meta"><span class="msg-sender">Alice K.</span><span class="msg-time">Mon</span></div>
+        <div class="msg-subject">Re: new cv25519 subkey live</div>
+        <div class="msg-preview">Confirmed on my side — fingerprint matches…</div>
+        <div class="msg-tags"><span class="tag tag-pgp">PGP Enc + Signed</span></div>
+      </div>
+      <div class="msg-row">
+        <div class="msg-meta"><span class="msg-sender">newsletter@infosec.exchange</span><span class="msg-time">Sun</span></div>
+        <div class="msg-subject">Weekly Digest: Nov CVE Roundup</div>
+        <div class="msg-preview">This week's patching list includes…</div>
+        <div class="msg-tags"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="reading">
+    <div class="r-header">
+      <div class="r-subject">Q4 Threat Model Agenda</div>
+      <div class="r-meta">
+        <div class="r-avatar">BM</div>
+        <div class="r-from">
+          <div class="r-name">Bob M. <span style="font-size:10px;padding:1px 5px;border-radius:3px;background:rgba(250,178,25,.14);color:#fab219;border:1px solid rgba(250,178,25,.25);font-weight:700">PGP</span></div>
+          <div class="r-addr">bob@securechannel.onion → you@bastilleos.local</div>
+        </div>
+        <div class="r-time">Oct 31, 14:32</div>
+        <div class="r-actions">
+          <button class="r-btn"><i class="ti ti-arrow-back-up" style="font-size:12px"></i> Reply</button>
+          <button class="r-btn"><i class="ti ti-dots" style="font-size:12px"></i></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="pgp-bar">
+      <i class="ti ti-circle-check"></i>
+      <div class="pgp-status">
+        <div class="pgp-title">PGP Signature Verified · Decrypted</div>
+        <div class="pgp-sub">Signed by Bob M. · Key 0xA4F2 · Trusted · Decrypted with your key 0x9B1C</div>
+      </div>
+      <button class="r-btn" style="font-size:10px"><i class="ti ti-key" style="font-size:11px"></i> Details</button>
+    </div>
+
+    <div class="cal-detect-bar">
+      <i class="ti ti-calendar-plus"></i>
+      <div class="cal-detect-info">
+        <div class="cal-detect-title">Event detected in this message</div>
+        <div class="cal-detect-time">Threat Model Review · Fri Oct 31 · 9:00 – 10:30 AM</div>
+      </div>
+      <button class="cal-add-btn">Add to Calendar</button>
+    </div>
+
+    <div class="r-body">
+      <p>Hi,</p>
+      <p>Find the agenda for Friday's Q4 threat model review attached and PGP-signed below. Key items on the table:</p>
+      <p>1. New kernel exposure surfaces (eBPF, io_uring)<br>
+         2. AppArmor profile updates for hardening set v2.1<br>
+         3. USB policy tightening post-BadUSB report<br>
+         4. Passphrase rotation schedule review</p>
+      <p>I've encrypted the full document to your cv25519 subkey — decrypt with age:</p>
+      <pre>age --decrypt -i ~/.age/identity.age agenda-q4-2026.age</pre>
+      <p>See you Friday.<br>Bob</p>
+    </div>
+
+    <div class="attachment">
+      <i class="ti ti-file-certificate"></i>
+      <div><div class="att-name">agenda-q4-2026.age</div><div class="att-size">14 KB · age-encrypted</div></div>
+      <button class="r-btn" style="margin-left:auto;font-size:10px"><i class="ti ti-lock-open" style="font-size:11px"></i> Decrypt</button>
+    </div>
+  </div>
+</div>
+</body></html>
+
+</body></html>

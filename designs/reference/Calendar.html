@@ -1,0 +1,212 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Calendar</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.42.0/dist/tabler-icons.min.css">
+<style>
+:root{--s0:#0b0b0b;--s1:#151515;--s2:#1a1a19;--s3:#1e1e1d;--b:rgba(255,255,255,.10);--tp:#f0efec;--ts:#c3c2b7;--tm:#898781;--ac:#2a78d6;--gr:#009300;--re:#d03b3b;--am:#fab219;--r:8px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1024px;height:680px;background:var(--s0);font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--tp);overflow:hidden;display:flex;flex-direction:column}
+.titlebar{height:40px;background:var(--s1);border-bottom:1px solid var(--b);display:flex;align-items:center;padding:0 16px;flex-shrink:0}
+.dots{display:flex;gap:7px;margin-right:14px}.dot{width:12px;height:12px;border-radius:50%}
+.title{flex:1;text-align:center;font-size:13px;color:var(--tm);font-weight:500}
+.btn-sm{padding:4px 12px;border-radius:6px;font-size:11px;cursor:pointer;border:none;font-family:inherit;background:var(--ac);color:#fff;font-weight:600}
+.body{flex:1;display:flex;overflow:hidden}
+
+/* Left sidebar mini calendar + calendars list */
+.sidebar{width:220px;background:var(--s1);border-right:1px solid var(--b);padding:12px;flex-shrink:0;overflow-y:auto}
+.sidebar::-webkit-scrollbar{width:4px}.sidebar::-webkit-scrollbar-thumb{background:var(--b)}
+.mini-cal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.mini-cal-title{font-size:13px;font-weight:600;color:var(--tp)}
+.mini-cal-nav{display:flex;gap:4px}
+.mini-nav-btn{width:22px;height:22px;border-radius:4px;border:none;background:transparent;color:var(--tm);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:12px}
+.mini-grid{width:100%;border-collapse:collapse;margin-bottom:14px}
+.mini-grid th{font-size:9px;font-weight:600;color:var(--tm);text-align:center;padding:2px 0;text-transform:uppercase;letter-spacing:.04em}
+.mini-grid td{font-size:11px;color:var(--ts);text-align:center;padding:2px 0;cursor:pointer;border-radius:3px}
+.mini-grid td:hover{background:var(--s2);color:var(--tp)}
+.mini-grid td.today{background:var(--ac);color:#fff;border-radius:50%;width:22px;height:22px;font-weight:600}
+.mini-grid td.selected{background:rgba(42,120,214,.18);color:var(--ac);font-weight:600}
+.mini-grid td.other-month{color:var(--s3)}
+.cal-section-title{font-size:10px;font-weight:600;color:var(--tm);text-transform:uppercase;letter-spacing:.06em;margin:8px 0 4px}
+.cal-item{display:flex;align-items:center;gap:8px;padding:4px 4px;border-radius:5px;cursor:pointer;margin-bottom:1px}
+.cal-item:hover{background:var(--s2)}
+.cal-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.cal-label{font-size:12px;color:var(--ts)}
+
+/* Main calendar grid */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.cal-toolbar{height:48px;border-bottom:1px solid var(--b);display:flex;align-items:center;padding:0 16px;gap:10px;flex-shrink:0}
+.cal-nav-btn{width:28px;height:28px;border-radius:6px;border:1px solid var(--b);background:transparent;color:var(--tm);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px}
+.cal-month-title{font-size:15px;font-weight:600;color:var(--tp);flex:1}
+.view-toggle{display:flex;background:var(--s2);border:1px solid var(--b);border-radius:6px;padding:2px;gap:2px}
+.view-btn{padding:3px 10px;border-radius:4px;font-size:11px;cursor:pointer;color:var(--tm);border:none;background:transparent;font-family:inherit}
+.view-btn.active{background:var(--s1);color:var(--tp)}
+.week-header{display:grid;grid-template-columns:48px repeat(7,1fr);border-bottom:1px solid var(--b);flex-shrink:0}
+.week-header-cell{padding:8px 6px;text-align:center;font-size:11px;color:var(--tm)}
+.week-header-cell.today-col{color:var(--ac);font-weight:600}
+.week-header-day{font-size:20px;font-weight:300;display:block;color:var(--tp)}
+.week-header-cell.today-col .week-header-day{background:var(--ac);color:#fff;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto;font-size:18px}
+.week-body{flex:1;overflow-y:auto;display:grid;grid-template-columns:48px repeat(7,1fr)}
+.week-body::-webkit-scrollbar{width:4px}.week-body::-webkit-scrollbar-thumb{background:var(--b)}
+.time-gutter{grid-column:1}
+.time-label{height:52px;display:flex;align-items:flex-start;justify-content:flex-end;padding:4px 6px 0 0;font-size:10px;color:var(--tm)}
+.day-col{border-left:1px solid var(--b);position:relative}
+.hour-line{height:52px;border-bottom:1px solid rgba(255,255,255,.04)}
+.event{position:absolute;left:2px;right:2px;border-radius:5px;padding:4px 7px;font-size:11px;cursor:pointer;overflow:hidden;border-left:3px solid}
+.event:hover{filter:brightness(1.15)}
+
+/* Event detail panel */
+.detail-panel{width:280px;background:var(--s1);border-left:1px solid var(--b);padding:16px;overflow-y:auto;flex-shrink:0}
+.detail-panel::-webkit-scrollbar{width:4px}.detail-panel::-webkit-scrollbar-thumb{background:var(--b)}
+.dp-close{float:right;background:none;border:none;color:var(--tm);cursor:pointer;font-size:16px;margin:-4px -4px 0 0}
+.dp-color{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:6px;vertical-align:middle}
+.dp-title{font-size:16px;font-weight:600;color:var(--tp);margin-bottom:12px;line-height:1.3}
+.dp-row{display:flex;gap:10px;margin-bottom:10px;align-items:flex-start}
+.dp-row i{font-size:15px;color:var(--tm);margin-top:1px;flex-shrink:0;width:16px}
+.dp-text{font-size:12px;color:var(--ts);line-height:1.5}
+.dp-badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;padding:2px 7px;border-radius:4px;font-weight:600;margin-bottom:10px}
+.dp-sep{height:1px;background:var(--b);margin:12px 0}
+.dp-action{display:flex;gap:6px;margin-top:12px}
+.dp-btn{flex:1;padding:6px;border-radius:6px;font-size:12px;cursor:pointer;border:1px solid var(--b);background:transparent;color:var(--ts);font-family:inherit;text-align:center}
+.dp-btn.primary{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
+</style></head><body>
+<div class="titlebar">
+  <div class="dots"><div class="dot" style="background:#ff5f57"></div><div class="dot" style="background:#febc2e"></div><div class="dot" style="background:#28c840"></div></div>
+  <div class="title">Calendar — October 2026</div>
+  <button class="btn-sm">+ New Event</button>
+</div>
+<div class="body">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="mini-cal-header">
+      <div class="mini-cal-title">October 2026</div>
+      <div class="mini-cal-nav"><button class="mini-nav-btn"><i class="ti ti-chevron-left"></i></button><button class="mini-nav-btn"><i class="ti ti-chevron-right"></i></button></div>
+    </div>
+    <table class="mini-grid">
+      <thead><tr><th>Su</th><th>Mo</th><th>Tu</th><th>We</th><th>Th</th><th>Fr</th><th>Sa</th></tr></thead>
+      <tbody>
+        <tr><td class="other-month">27</td><td class="other-month">28</td><td class="other-month">29</td><td class="other-month">30</td><td>1</td><td>2</td><td>3</td></tr>
+        <tr><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td></tr>
+        <tr><td>11</td><td>12</td><td>13</td><td>14</td><td>15</td><td>16</td><td>17</td></tr>
+        <tr><td>18</td><td>19</td><td>20</td><td>21</td><td>22</td><td>23</td><td>24</td></tr>
+        <tr><td>25</td><td>26</td><td>27</td><td>28</td><td>29</td><td>30</td><td class="today">31</td></tr>
+      </tbody>
+    </table>
+    <div class="cal-section-title">My Calendars</div>
+    <div class="cal-item"><div class="cal-dot" style="background:var(--ac)"></div><span class="cal-label">Personal</span></div>
+    <div class="cal-item"><div class="cal-dot" style="background:#7c3aed"></div><span class="cal-label">Work / OpsEc</span></div>
+    <div class="cal-item"><div class="cal-dot" style="background:var(--gr)"></div><span class="cal-label">Security Cals</span></div>
+    <div class="cal-section-title" style="margin-top:10px">Other</div>
+    <div class="cal-item"><div class="cal-dot" style="background:var(--am)"></div><span class="cal-label">Detected from Mail</span></div>
+    <div class="cal-item"><div class="cal-dot" style="background:#e11d48"></div><span class="cal-label">Detected from Messages</span></div>
+  </div>
+
+  <!-- Main week grid -->
+  <div class="main">
+    <div class="cal-toolbar">
+      <button class="cal-nav-btn"><i class="ti ti-chevron-left"></i></button>
+      <button class="cal-nav-btn"><i class="ti ti-chevron-right"></i></button>
+      <div class="cal-month-title">Oct 26 – Nov 1, 2026</div>
+      <div class="view-toggle">
+        <button class="view-btn">Day</button>
+        <button class="view-btn active">Week</button>
+        <button class="view-btn">Month</button>
+      </div>
+    </div>
+    <div class="week-header">
+      <div class="week-header-cell"></div>
+      <div class="week-header-cell"><div class="week-header-day">26</div>Sun</div>
+      <div class="week-header-cell"><div class="week-header-day">27</div>Mon</div>
+      <div class="week-header-cell"><div class="week-header-day">28</div>Tue</div>
+      <div class="week-header-cell"><div class="week-header-day">29</div>Wed</div>
+      <div class="week-header-cell"><div class="week-header-day">30</div>Thu</div>
+      <div class="week-header-cell today-col"><div class="week-header-day">31</div>Fri</div>
+      <div class="week-header-cell"><div class="week-header-day">1</div>Sat</div>
+    </div>
+    <div class="week-body">
+      <!-- Time gutter -->
+      <div class="time-gutter">
+        <div class="time-label">9 AM</div><div class="time-label">10</div><div class="time-label">11</div>
+        <div class="time-label">12 PM</div><div class="time-label">1</div><div class="time-label">2</div>
+        <div class="time-label">3</div><div class="time-label">4</div><div class="time-label">5</div>
+      </div>
+      <!-- Sun -->
+      <div class="day-col"><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div></div>
+      <!-- Mon -->
+      <div class="day-col" style="position:relative">
+        <div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div>
+        <div class="event" style="top:4px;height:48px;background:rgba(42,120,214,.18);border-color:var(--ac)">
+          <div style="font-weight:600;color:var(--tp)">OPSEC Review</div>
+          <div style="color:var(--ts)">9:00 – 9:45</div>
+        </div>
+      </div>
+      <!-- Tue -->
+      <div class="day-col" style="position:relative">
+        <div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div>
+        <div class="event" style="top:110px;height:64px;background:rgba(124,58,237,.15);border-color:#7c3aed">
+          <div style="font-weight:600;color:var(--tp)">Key Rotation</div>
+          <div style="color:var(--ts)">11:00 – 12:00</div>
+        </div>
+        <div class="event" style="top:214px;height:40px;background:rgba(250,178,25,.12);border-color:var(--am)">
+          <div style="font-weight:600;color:var(--am);font-size:10px">✉ From Mail: Team sync</div>
+          <div style="color:var(--ts)">2:30 – 3:00</div>
+        </div>
+      </div>
+      <!-- Wed -->
+      <div class="day-col" style="position:relative">
+        <div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div>
+        <div class="event" style="top:160px;height:52px;background:rgba(0,147,0,.12);border-color:var(--gr)">
+          <div style="font-weight:600;color:var(--tp)">rkhunter scan</div>
+          <div style="color:var(--ts)">12:30 – 1:15</div>
+        </div>
+      </div>
+      <!-- Thu -->
+      <div class="day-col"><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div></div>
+      <!-- Fri (today) — selected event visible -->
+      <div class="day-col" style="position:relative;background:rgba(42,120,214,.03)">
+        <div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div>
+        <div class="event" style="top:4px;height:80px;background:rgba(124,58,237,.2);border-color:#7c3aed;outline:2px solid #7c3aed;outline-offset:1px">
+          <div style="font-weight:600;color:var(--tp)">Threat Model Review</div>
+          <div style="color:var(--ts)">9:00 – 10:30</div>
+          <div style="color:var(--ts);font-size:10px">Alice K., Bob M.</div>
+        </div>
+        <div class="event" style="top:268px;height:36px;background:rgba(225,29,72,.12);border-color:#e11d48">
+          <div style="font-weight:600;color:#f87171;font-size:10px">💬 From Messages: Conf. call</div>
+          <div style="color:var(--ts)">4:00 – 4:30</div>
+        </div>
+      </div>
+      <!-- Sat -->
+      <div class="day-col"><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div><div class="hour-line"></div></div>
+    </div>
+  </div>
+
+  <!-- Event detail panel (shown for selected event) -->
+  <div class="detail-panel">
+    <button class="dp-close"><i class="ti ti-x"></i></button>
+    <div class="dp-title"><span class="dp-color" style="background:#7c3aed"></span>Threat Model Review</div>
+    <div class="dp-badge" style="background:rgba(124,58,237,.14);color:#a78bfa;border:1px solid rgba(124,58,237,.25)">
+      <i class="ti ti-shield" style="font-size:10px"></i>Work / OpSec
+    </div>
+    <div class="dp-row"><i class="ti ti-clock"></i><div class="dp-text">Friday, Oct 31 · 9:00 – 10:30 AM</div></div>
+    <div class="dp-row"><i class="ti ti-users"></i><div class="dp-text">Alice K., Bob M.<br><span style="color:var(--tm)">alice@securebox.onion</span></div></div>
+    <div class="dp-row"><i class="ti ti-map-pin"></i><div class="dp-text">Encrypted Signal group call</div></div>
+    <div class="dp-row"><i class="ti ti-notes"></i><div class="dp-text">Q4 threat model update. Review new kernel exposure surfaces, update AppArmor profiles for v2.1 hardening set.</div></div>
+    <div class="dp-sep"></div>
+    <div style="font-size:10px;color:var(--tm);margin-bottom:6px;display:flex;align-items:center;gap:5px">
+      <i class="ti ti-mail" style="font-size:12px"></i>Auto-added from Mail · 3 days ago
+    </div>
+    <div class="dp-row"><i class="ti ti-shield-check"></i><div class="dp-text" style="color:#3fb950">Invite signed with PGP — Bob M. key</div></div>
+    <div class="dp-action">
+      <div class="dp-btn">Edit</div>
+      <div class="dp-btn primary">Join</div>
+    </div>
+    <div class="dp-sep"></div>
+    <div style="font-size:11px;color:var(--tm);margin-bottom:6px;font-weight:600">Attachments</div>
+    <div style="display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--s2);border:1px solid var(--b);border-radius:6px">
+      <i class="ti ti-file-text" style="color:var(--ac);font-size:14px"></i>
+      <div style="font-size:11px;color:var(--ts)">threat-model-q4-2026.age</div>
+      <i class="ti ti-lock" style="font-size:12px;color:#3fb950;margin-left:auto"></i>
+    </div>
+  </div>
+</div>
+</body></html>
+
+</body></html>

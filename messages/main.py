@@ -30,6 +30,14 @@ def save_json(path, data):
 def pin_hash(pin: str) -> str:
     return hashlib.sha256(pin.encode()).hexdigest()
 
+
+def password_field(placeholder: str):
+    field = Gtk.Entry()
+    field.set_visibility(False)
+    field.set_input_purpose(Gtk.InputPurpose.PASSWORD)
+    field.set_placeholder_text(placeholder)
+    return field
+
 def send_via_backend(backend, recipient, message):
     if backend == "Signal":
         try:
@@ -97,6 +105,7 @@ class ConvRow(Adw.ActionRow):
     def __init__(self, conv_id, conv_data):
         super().__init__()
         self.conv_id = conv_id
+        self.conv_data = conv_data
         self.set_title(conv_data.get("name", conv_id))
         backend = conv_data.get("backend", "Signal")
         self.set_subtitle(backend)
@@ -119,18 +128,12 @@ class MessagesWindow(Adw.ApplicationWindow):
             _bd.apply(self)
         except Exception:  # noqa: BLE001
             pass
-        try:    # double-click the top bar to maximise (fill the screen without fullscreen)
-            import sys as _sys
-            _sys.path.insert(0, "/usr/local/lib/bastille-shell")
-            import bdesign as _bdesign
-            _bdesign.enable_maximize(self)
-        except Exception:  # noqa: BLE001
-            pass
         self.set_title("Messages")
-        self.set_default_size(860, 580)
+        self.set_default_size(1024, 680)
         self._convs = load_json(CONV_FILE, {})
         self._pins = load_json(PINS_FILE, {})
         self._active_conv = None
+        self._conv_filter_mode = "All"
 
         split = Adw.NavigationSplitView()
         split.set_min_sidebar_width(240)
@@ -150,9 +153,35 @@ class MessagesWindow(Adw.ApplicationWindow):
         hdr.pack_end(new_btn)
         sidebar_box.append(hdr)
 
+        self._search = Gtk.SearchEntry()
+        self._search.set_placeholder_text("Search conversations…")
+        self._search.set_margin_start(10); self._search.set_margin_end(10)
+        self._search.set_margin_top(8); self._search.set_margin_bottom(6)
+        self._search.connect("search-changed", lambda *_: self._list.invalidate_filter())
+        sidebar_box.append(self._search)
+
+        filter_box = Gtk.Box(spacing=3)
+        filter_box.set_margin_start(10); filter_box.set_margin_end(10)
+        filter_box.set_margin_bottom(6)
+        self._filter_buttons = {}
+        first_filter = None
+        for mode in ("All", "Signal", "Session", "PGP"):
+            button = Gtk.ToggleButton(label=mode)
+            button.add_css_class("b2-view-toggle")
+            if first_filter is None:
+                first_filter = button
+            else:
+                button.set_group(first_filter)
+            button.set_active(mode == "All")
+            button.connect("toggled", self._on_backend_filter, mode)
+            self._filter_buttons[mode] = button
+            filter_box.append(button)
+        sidebar_box.append(filter_box)
+
         self._list = Gtk.ListBox()
         self._list.set_selection_mode(Gtk.SelectionMode.SINGLE)
         self._list.add_css_class("navigation-sidebar")
+        self._list.set_filter_func(self._filter_conversation)
         self._list.connect("row-selected", self._on_conv_selected)
 
         gesture = Gtk.GestureClick()
@@ -212,12 +241,34 @@ class MessagesWindow(Adw.ApplicationWindow):
 
         self._populate_list()
 
+    def _on_backend_filter(self, button, mode):
+        if button.get_active():
+            self._conv_filter_mode = mode
+            self._list.invalidate_filter()
+
+    def _filter_conversation(self, row):
+        if not isinstance(row, ConvRow):
+            return True
+        backend = row.conv_data.get("backend", "Signal")
+        mode_ok = self._conv_filter_mode == "All" or (
+            (self._conv_filter_mode == "PGP" and backend == "GPG") or backend == self._conv_filter_mode)
+        query = self._search.get_text().strip().casefold()
+        searchable = " ".join((row.conv_id, row.conv_data.get("name", ""), backend,
+                               row.conv_data.get("address", ""),
+                               " ".join(msg.get("text", "") for msg in row.conv_data.get("messages", []))))
+        return mode_ok and (not query or query in searchable.casefold())
+
     def _populate_list(self):
         while self._list.get_first_child():
             self._list.remove(self._list.get_first_child())
+        first_available = None
         for cid, cdata in self._convs.items():
             row = ConvRow(cid, cdata)
             self._list.append(row)
+            if first_available is None and not cdata.get("pin_protected"):
+                first_available = row
+        if first_available is not None:
+            self._list.select_row(first_available)
 
     def _on_conv_selected(self, lb, row):
         if row is None or not isinstance(row, ConvRow):
@@ -233,9 +284,7 @@ class MessagesWindow(Adw.ApplicationWindow):
         dlg = Adw.MessageDialog.new(self)
         dlg.set_heading("PIN required")
         dlg.set_body(f'Enter the PIN to view "{cdata.get("name", cid)}".')
-        entry = Gtk.PasswordEntry()
-        entry.set_show_peek_icon(True)
-        entry.set_placeholder_text("PIN")
+        entry = password_field("PIN")
         entry.set_margin_start(16); entry.set_margin_end(16)
         dlg.set_extra_child(entry)
         dlg.add_response("cancel", "Cancel")
@@ -321,9 +370,7 @@ class MessagesWindow(Adw.ApplicationWindow):
         dlg = Adw.MessageDialog.new(self)
         dlg.set_heading("Set PIN")
         dlg.set_body("Set a PIN to protect this conversation.")
-        entry = Gtk.PasswordEntry()
-        entry.set_show_peek_icon(True)
-        entry.set_placeholder_text("New PIN")
+        entry = password_field("New PIN")
         entry.set_margin_start(16); entry.set_margin_end(16)
         dlg.set_extra_child(entry)
         dlg.add_response("cancel", "Cancel")

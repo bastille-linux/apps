@@ -2,7 +2,12 @@
   "id": "com.bastille.weather",
   "name": "Weather",
   "description": "Privacy-first weather via wttr.in",
-  "version": "0.1.0",
+  "version": "0.2.1",
   "exec": "main.py",
-  "deps": ["python3-gi","gir1.2-gtk-4.0","gir1.2-adw-1","gir1.2-soup-3.0"]
+  "deps": [
+    "python3-gi",
+    "gir1.2-gtk-4.0",
+    "gir1.2-adw-1",
+    "gir1.2-soup-3.0"
+  ]
 }

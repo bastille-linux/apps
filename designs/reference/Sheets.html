@@ -1,0 +1,174 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Sheets</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.42.0/dist/tabler-icons.min.css">
+<style>
+:root{--s0:#0b0b0b;--s1:#151515;--s2:#1a1a19;--s3:#1e1e1d;--b:rgba(255,255,255,.10);--bs:rgba(255,255,255,.18);--tp:#f0efec;--ts:#c3c2b7;--tm:#898781;--ac:#2a78d6;--gr:#009300;--re:#d03b3b;--am:#fab219;--r:8px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1024px;height:680px;background:var(--s0);font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--tp);overflow:hidden;display:flex;flex-direction:column}
+.titlebar{height:40px;background:var(--s1);border-bottom:1px solid var(--b);display:flex;align-items:center;padding:0 16px;flex-shrink:0;gap:8px}
+.dots{display:flex;gap:7px;margin-right:4px}.dot{width:12px;height:12px;border-radius:50%}
+.doc-title{font-size:13px;color:var(--tp);font-weight:500;flex:1;text-align:center}
+.btn-sm{padding:4px 12px;border-radius:6px;font-size:11px;cursor:pointer;border:none;font-family:inherit}
+.btn-ghost{background:transparent;color:var(--tm);border:1px solid var(--b)}
+.toolbar{height:40px;border-bottom:1px solid var(--b);display:flex;align-items:center;padding:0 12px;gap:4px;flex-shrink:0;background:var(--s1)}
+.tb-btn{padding:4px 8px;border-radius:4px;background:transparent;border:none;color:var(--tm);font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:3px}
+.tb-btn:hover{background:var(--s2)}
+.tb-sep{width:1px;height:16px;background:var(--b);margin:0 2px}
+.formula-bar{height:32px;border-bottom:1px solid var(--b);display:flex;align-items:center;padding:0 12px;gap:8px;background:var(--s1);flex-shrink:0}
+.cell-ref{width:60px;font-size:12px;font-family:monospace;color:var(--ac);font-weight:600;flex-shrink:0}
+.formula-sep{width:1px;height:16px;background:var(--b)}
+.formula-input{flex:1;font-size:12px;font-family:monospace;color:var(--tp);background:none;border:none;outline:none}
+.sheet-body{flex:1;overflow:hidden;display:flex;flex-direction:column}
+.grid-wrapper{flex:1;overflow:auto;position:relative}
+.grid{border-collapse:collapse;min-width:100%}
+.grid th{background:var(--s1);border:1px solid var(--b);padding:0 8px;font-size:11px;font-weight:600;color:var(--tm);text-align:center;min-width:80px;height:28px;position:sticky;top:0;z-index:2;white-space:nowrap}
+.grid th.row-header{position:sticky;left:0;z-index:3;min-width:40px;width:40px}
+.grid td{border:1px solid var(--b);padding:0 8px;font-size:12px;color:var(--ts);height:28px;white-space:nowrap;cursor:cell;vertical-align:middle;min-width:80px}
+.grid td.row-num{background:var(--s1);text-align:center;font-size:11px;color:var(--tm);position:sticky;left:0;z-index:1;min-width:40px;width:40px}
+.grid td.selected{background:rgba(42,120,214,.12);border-color:rgba(42,120,214,.5)}
+.grid td.selected-col{background:rgba(42,120,214,.05)}
+.grid th.selected-col{background:rgba(42,120,214,.14);color:var(--ac)}
+.chip{display:inline-block;padding:1px 6px;border-radius:3px;font-size:10px;font-weight:600}
+.chip-crit{background:rgba(208,59,59,.18);color:#f47070;border:1px solid rgba(208,59,59,.3)}
+.chip-high{background:rgba(250,178,25,.14);color:#fab219;border:1px solid rgba(250,178,25,.25)}
+.chip-med{background:rgba(42,120,214,.14);color:#7ab8f5;border:1px solid rgba(42,120,214,.25)}
+.chip-low{background:rgba(0,147,0,.12);color:#3fb950;border:1px solid rgba(0,147,0,.2)}
+.chip-patch{background:rgba(0,147,0,.12);color:#3fb950;border:1px solid rgba(0,147,0,.2)}
+.chip-open{background:rgba(250,178,25,.14);color:#fab219;border:1px solid rgba(250,178,25,.25)}
+.sheet-tabs{height:30px;border-top:1px solid var(--b);background:var(--s1);display:flex;align-items:stretch;padding:0 8px;gap:2px}
+.sheet-tab{display:flex;align-items:center;padding:0 12px;font-size:12px;cursor:pointer;border-radius:4px 4px 0 0;color:var(--tm)}
+.sheet-tab.active{background:var(--s0);color:var(--tp)}
+.sheet-tab-add{width:28px;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--tm);cursor:pointer;margin-left:4px}
+</style></head><body>
+<div class="titlebar">
+  <div class="dots"><div class="dot" style="background:#ff5f57"></div><div class="dot" style="background:#febc2e"></div><div class="dot" style="background:#28c840"></div></div>
+  <div class="doc-title">CVE Tracker 2026</div>
+  <button class="btn-sm btn-ghost">Export CSV</button>
+</div>
+<div class="toolbar">
+  <button class="tb-btn"><b>B</b></button>
+  <button class="tb-btn"><i>I</i></button>
+  <button class="tb-btn"><u>U</u></button>
+  <div class="tb-sep"></div>
+  <button class="tb-btn"><i class="ti ti-align-left" style="font-size:14px"></i></button>
+  <button class="tb-btn"><i class="ti ti-align-center" style="font-size:14px"></i></button>
+  <button class="tb-btn"><i class="ti ti-align-right" style="font-size:14px"></i></button>
+  <div class="tb-sep"></div>
+  <button class="tb-btn"><i class="ti ti-color-swatch" style="font-size:14px"></i>Fill</button>
+  <button class="tb-btn"><i class="ti ti-border-all" style="font-size:14px"></i>Border</button>
+  <div class="tb-sep"></div>
+  <button class="tb-btn" style="margin-left:auto"><i class="ti ti-filter" style="font-size:14px"></i>Filter</button>
+  <button class="tb-btn"><i class="ti ti-chart-bar" style="font-size:14px"></i>Chart</button>
+</div>
+<div class="formula-bar">
+  <div class="cell-ref">D5</div>
+  <div class="formula-sep"></div>
+  <div class="formula-input">=IF(C5="Patched","✅","⚠️")</div>
+</div>
+<div class="sheet-body">
+  <div class="grid-wrapper">
+    <table class="grid">
+      <thead>
+        <tr>
+          <th class="row-header"></th>
+          <th>A · CVE ID</th>
+          <th>B · Package</th>
+          <th>C · Status</th>
+          <th class="selected-col">D · Auto</th>
+          <th>E · CVSS</th>
+          <th>F · Severity</th>
+          <th>G · Published</th>
+          <th>H · Notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="row-num">1</td>
+          <td style="color:var(--tp);font-weight:600">CVE ID</td>
+          <td style="color:var(--tp);font-weight:600">Package</td>
+          <td style="color:var(--tp);font-weight:600">Status</td>
+          <td style="color:var(--tp);font-weight:600">Auto</td>
+          <td style="color:var(--tp);font-weight:600">CVSS</td>
+          <td style="color:var(--tp);font-weight:600">Severity</td>
+          <td style="color:var(--tp);font-weight:600">Published</td>
+          <td style="color:var(--tp);font-weight:600">Notes</td>
+        </tr>
+        <tr>
+          <td class="row-num">2</td>
+          <td style="color:var(--ac)">CVE-2026-1337</td>
+          <td>openssl</td>
+          <td><span class="chip chip-patch">Patched</span></td>
+          <td class="selected-col">✅</td>
+          <td>9.8</td>
+          <td><span class="chip chip-crit">CRITICAL</span></td>
+          <td>2026-10-28</td>
+          <td>Heap overflow in X.509</td>
+        </tr>
+        <tr>
+          <td class="row-num">3</td>
+          <td style="color:var(--ac)">CVE-2026-4422</td>
+          <td>linux-kernel</td>
+          <td><span class="chip chip-open">Open</span></td>
+          <td class="selected-col">⚠️</td>
+          <td>7.8</td>
+          <td><span class="chip chip-high">HIGH</span></td>
+          <td>2026-10-30</td>
+          <td>eBPF privilege escalation</td>
+        </tr>
+        <tr>
+          <td class="row-num">4</td>
+          <td style="color:var(--ac)">CVE-2026-2891</td>
+          <td>curl</td>
+          <td><span class="chip chip-patch">Patched</span></td>
+          <td class="selected-col">✅</td>
+          <td>6.5</td>
+          <td><span class="chip chip-med">MEDIUM</span></td>
+          <td>2026-10-15</td>
+          <td>Cookie injection via redirect</td>
+        </tr>
+        <tr>
+          <td class="row-num">5</td>
+          <td style="color:var(--ac)">CVE-2026-5519</td>
+          <td>sudo</td>
+          <td><span class="chip chip-patch">Patched</span></td>
+          <td class="selected-col selected">✅</td>
+          <td>8.2</td>
+          <td><span class="chip chip-high">HIGH</span></td>
+          <td>2026-10-29</td>
+          <td>Bypass via locale override</td>
+        </tr>
+        <tr>
+          <td class="row-num">6</td>
+          <td style="color:var(--ac)">CVE-2026-3107</td>
+          <td>openssh</td>
+          <td><span class="chip chip-open">Open</span></td>
+          <td class="selected-col">⚠️</td>
+          <td>3.7</td>
+          <td><span class="chip chip-low">LOW</span></td>
+          <td>2026-10-10</td>
+          <td>Timing side-channel in auth</td>
+        </tr>
+        <tr>
+          <td class="row-num">7</td>
+          <td style="color:var(--ac)">CVE-2026-7701</td>
+          <td>glibc</td>
+          <td><span class="chip chip-open">Open</span></td>
+          <td class="selected-col">⚠️</td>
+          <td>9.1</td>
+          <td><span class="chip chip-crit">CRITICAL</span></td>
+          <td>2026-10-31</td>
+          <td>Buffer overflow in printf</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="sheet-tabs">
+    <div class="sheet-tab active">CVE Tracker</div>
+    <div class="sheet-tab">Key Expiry</div>
+    <div class="sheet-tab">Audit Log</div>
+    <div class="sheet-tab-add"><i class="ti ti-plus"></i></div>
+  </div>
+</div>
+</body></html>
+
+</body></html>

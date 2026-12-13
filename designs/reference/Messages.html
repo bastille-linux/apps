@@ -1,0 +1,187 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Messages</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.42.0/dist/tabler-icons.min.css">
+<style>
+:root{--s0:#0b0b0b;--s1:#151515;--s2:#1a1a19;--s3:#1e1e1d;--b:rgba(255,255,255,.10);--tp:#f0efec;--ts:#c3c2b7;--tm:#898781;--ac:#2a78d6;--gr:#009300;--re:#d03b3b;--am:#fab219;--r:8px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1024px;height:680px;background:var(--s0);font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--tp);overflow:hidden;display:flex;flex-direction:column}
+.titlebar{height:40px;background:var(--s1);border-bottom:1px solid var(--b);display:flex;align-items:center;padding:0 16px;flex-shrink:0}
+.dots{display:flex;gap:7px;margin-right:14px}.dot{width:12px;height:12px;border-radius:50%}
+.title{flex:1;text-align:center;font-size:13px;color:var(--tm);font-weight:500}
+.btn-sm{padding:4px 12px;border-radius:6px;font-size:11px;cursor:pointer;border:none;font-family:inherit}
+.btn-accent{background:var(--ac);color:#fff;font-weight:600}
+.icon-btn{width:28px;height:28px;border-radius:6px;background:transparent;border:1px solid var(--b);color:var(--tm);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px}
+.body{flex:1;display:flex;overflow:hidden}
+.sidebar{width:260px;background:var(--s1);border-right:1px solid var(--b);display:flex;flex-direction:column;flex-shrink:0}
+.sb-header{padding:12px;border-bottom:1px solid var(--b)}
+.search{display:flex;align-items:center;gap:7px;background:var(--s2);border:1px solid var(--b);border-radius:6px;padding:6px 10px}
+.search i{color:var(--tm);font-size:13px}
+.search span{font-size:12px;color:var(--tm)}
+.filter-tabs{display:flex;gap:4px;margin-top:8px}
+.ftab{padding:3px 10px;border-radius:20px;font-size:11px;cursor:pointer;border:1px solid var(--b);color:var(--tm)}
+.ftab.active{background:rgba(42,120,214,.15);border-color:rgba(42,120,214,.3);color:var(--ac)}
+.chats{flex:1;overflow-y:auto}
+.chat-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--b);cursor:pointer;position:relative}
+.chat-row:hover{background:var(--s2)}
+.chat-row.active{background:rgba(42,120,214,.10);border-left:2px solid var(--ac);padding-left:10px}
+.avatar{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;flex-shrink:0;position:relative}
+.av-online::after{content:'';position:absolute;bottom:1px;right:1px;width:9px;height:9px;background:#3fb950;border-radius:50%;border:2px solid var(--s1)}
+.proto-badge{position:absolute;bottom:-2px;right:-2px;width:14px;height:14px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:7px;border:1.5px solid var(--s1)}
+.proto-signal{background:#3a76f0}
+.proto-session{background:#00d084}
+.proto-pgp{background:var(--am)}
+.chat-info{flex:1;min-width:0}
+.chat-name{font-size:13px;font-weight:500;color:var(--tp);display:flex;align-items:center;gap:5px;margin-bottom:2px}
+.chat-preview{font-size:11px;color:var(--tm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-meta{text-align:right;flex-shrink:0}
+.chat-time{font-size:10px;color:var(--tm);margin-bottom:4px}
+.unread-dot{width:18px;height:18px;background:var(--ac);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;margin-left:auto}
+.pin-lock{display:flex;align-items:center;justify-content:center;gap:4px;font-size:10px;color:var(--am);background:rgba(250,178,25,.08);border:1px solid rgba(250,178,25,.2);border-radius:4px;padding:2px 6px}
+
+/* Context menu */
+.ctx-menu{position:absolute;left:160px;top:40px;z-index:100;background:var(--s3);border:1px solid var(--b);border-radius:10px;min-width:200px;padding:4px;box-shadow:0 8px 32px rgba(0,0,0,.5);backdrop-filter:blur(20px)}
+.ctx-item{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:6px;cursor:pointer;font-size:12px;color:var(--ts)}
+.ctx-item:hover{background:rgba(255,255,255,.08)}
+.ctx-item i{font-size:14px;width:16px;color:var(--tm)}
+.ctx-sep{height:1px;background:var(--b);margin:2px 0}
+.ctx-item.danger{color:var(--re)}
+.ctx-item.danger i{color:var(--re)}
+.ctx-item.accent{color:var(--am)}
+.ctx-item.accent i{color:var(--am)}
+
+/* PIN lock overlay on chat */
+.pin-overlay{background:rgba(0,0,0,.85);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;position:absolute;inset:0;z-index:50;backdrop-filter:blur(12px)}
+.pin-overlay i{font-size:32px;color:var(--am)}
+.pin-overlay p{font-size:13px;color:var(--ts);text-align:center}
+.pin-dots{display:flex;gap:8px}
+.pin-dot-el{width:12px;height:12px;border-radius:50%;border:2px solid var(--am)}
+.pin-dot-el.filled{background:var(--am)}
+
+.conv{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.conv-header{height:52px;border-bottom:1px solid var(--b);display:flex;align-items:center;padding:0 16px;gap:10px;flex-shrink:0}
+.conv-avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#1a3a6b,#0d2244);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600}
+.conv-name{font-size:14px;font-weight:500;color:var(--tp)}
+.conv-sub{font-size:11px;color:var(--tm);display:flex;align-items:center;gap:4px}
+.enc-badge{font-size:9px;padding:1px 5px;border-radius:3px;font-weight:700}
+.enc-signal{background:rgba(58,118,240,.18);color:#7ab8f5;border:1px solid rgba(58,118,240,.3)}
+.enc-pgp{background:rgba(250,178,25,.14);color:#fab219;border:1px solid rgba(250,178,25,.25)}
+.messages{flex:1;padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+.msg{display:flex;flex-direction:column;max-width:70%}
+.msg.me{align-self:flex-end;align-items:flex-end}
+.msg.them{align-self:flex-start}
+.bubble{padding:9px 13px;border-radius:14px;font-size:13px;line-height:1.5}
+.bubble.me{background:var(--ac);color:#fff;border-radius:14px 14px 4px 14px}
+.bubble.them{background:var(--s2);color:var(--ts);border-radius:14px 14px 14px 4px;border:1px solid var(--b)}
+.msg-meta{font-size:10px;color:var(--tm);margin-top:3px;display:flex;align-items:center;gap:4px}
+.enc-note{font-size:11px;color:#3fb950;background:rgba(0,147,0,.08);border:1px solid rgba(0,147,0,.15);border-radius:6px;padding:5px 10px;text-align:center;display:flex;align-items:center;justify-content:center;gap:6px}
+.compose{border-top:1px solid var(--b);padding:10px 14px;display:flex;align-items:flex-end;gap:8px;flex-shrink:0}
+.compose-input{flex:1;background:var(--s2);border:1px solid var(--b);border-radius:20px;padding:8px 14px;font-size:13px;color:var(--tp);font-family:inherit;resize:none;min-height:36px;max-height:120px;outline:none}
+.compose-btn{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;border:none}
+</style></head><body>
+<div class="titlebar">
+  <div class="dots"><div class="dot" style="background:#ff5f57"></div><div class="dot" style="background:#febc2e"></div><div class="dot" style="background:#28c840"></div></div>
+  <div class="title">Messages</div>
+  <button class="btn-sm btn-accent">+ New</button>
+</div>
+<div class="body">
+  <div class="sidebar">
+    <div class="sb-header">
+      <div class="search"><i class="ti ti-search"></i><span>Search conversations…</span></div>
+      <div class="filter-tabs">
+        <div class="ftab active">All</div>
+        <div class="ftab">Signal</div>
+        <div class="ftab">Session</div>
+        <div class="ftab">PGP</div>
+      </div>
+    </div>
+    <div class="chats">
+      <div class="chat-row active" style="position:relative">
+        <div class="avatar av-online" style="background:linear-gradient(135deg,#1a3a6b,#0d2244)">AK<div class="proto-badge proto-signal">S</div></div>
+        <div class="chat-info">
+          <div class="chat-name">Alice K. <span class="enc-badge enc-signal">Signal</span></div>
+          <div class="chat-preview">✓ Key exchange confirmed on both</div>
+        </div>
+        <div class="chat-meta"><div class="chat-time">14:30</div><div class="unread-dot">2</div></div>
+        <!-- Right-click context menu shown -->
+        <div class="ctx-menu">
+          <div class="ctx-item"><i class="ti ti-pin"></i>Pin Conversation</div>
+          <div class="ctx-item accent"><i class="ti ti-lock"></i>Require PIN to view</div>
+          <div class="ctx-sep"></div>
+          <div class="ctx-item"><i class="ti ti-bell-off"></i>Mute Notifications</div>
+          <div class="ctx-item"><i class="ti ti-archive"></i>Archive</div>
+          <div class="ctx-item"><i class="ti ti-shield-check"></i>Verify Safety Number</div>
+          <div class="ctx-sep"></div>
+          <div class="ctx-item danger"><i class="ti ti-trash"></i>Delete Conversation</div>
+        </div>
+      </div>
+      <div class="chat-row">
+        <div class="avatar" style="background:linear-gradient(135deg,#0d331a,#1a4d26)">BM<div class="proto-badge proto-pgp">P</div></div>
+        <div class="chat-info">
+          <div class="chat-name">Bob M. <span class="enc-badge enc-pgp">PGP</span></div>
+          <div class="chat-preview">OPSEC review attached and signed</div>
+        </div>
+        <div class="chat-meta"><div class="chat-time">09:44</div></div>
+      </div>
+      <div class="chat-row">
+        <div class="avatar" style="background:linear-gradient(135deg,#1a0d33,#2d1a4d)">CL<div class="proto-badge proto-session">Se</div></div>
+        <div class="chat-info">
+          <div class="chat-name">Charlie L. <span style="font-size:9px;padding:1px 5px;border-radius:3px;background:rgba(0,208,132,.14);color:#00d084;border:1px solid rgba(0,208,132,.25);font-weight:700">Session</span></div>
+          <div class="chat-preview">🔒 PIN protected</div>
+        </div>
+        <div class="chat-meta">
+          <div class="chat-time">Tue</div>
+          <div class="pin-lock"><i class="ti ti-lock" style="font-size:9px"></i>PIN</div>
+        </div>
+      </div>
+      <div class="chat-row">
+        <div class="avatar" style="background:linear-gradient(135deg,#331a0d,#4d2a1a)">DH<div class="proto-badge proto-signal">S</div></div>
+        <div class="chat-info">
+          <div class="chat-name">Dev H.</div>
+          <div class="chat-preview">Threat model updated — see section 4</div>
+        </div>
+        <div class="chat-meta"><div class="chat-time">Mon</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="conv">
+    <div class="conv-header">
+      <div class="conv-avatar">AK</div>
+      <div>
+        <div class="conv-name">Alice K.</div>
+        <div class="conv-sub"><span class="enc-badge enc-signal">Signal</span> · alice@securebox.onion · End-to-end encrypted</div>
+      </div>
+      <div style="margin-left:auto;display:flex;gap:6px">
+        <div class="icon-btn"><i class="ti ti-shield-check"></i></div>
+        <div class="icon-btn"><i class="ti ti-dots"></i></div>
+      </div>
+    </div>
+    <div class="messages">
+      <div class="enc-note"><i class="ti ti-lock" style="font-size:13px"></i>Messages are end-to-end encrypted via Signal Protocol · Safety Number verified</div>
+      <div class="msg them">
+        <div class="bubble them">The new ed25519 subkey is live on keys.openpgp.org — ready for a test exchange?</div>
+        <div class="msg-meta"><i class="ti ti-check" style="font-size:10px;color:var(--gr)"></i>14:22 · Delivered</div>
+      </div>
+      <div class="msg me">
+        <div class="bubble me">Fetched and verified. Fingerprint matches what you sent via Signal. Good to go.</div>
+        <div class="msg-meta"><i class="ti ti-checks" style="font-size:10px;color:var(--ac)"></i>14:25 · Read</div>
+      </div>
+      <div class="msg them">
+        <div class="bubble them">Let's do a quick test — I'll encrypt something to your new cv25519 subkey and send it over.</div>
+        <div class="msg-meta">14:28 · Delivered</div>
+      </div>
+      <div class="msg them">
+        <div class="bubble them" style="font-family:monospace;font-size:11px;background:var(--s3);word-break:break-all">-----BEGIN PGP MESSAGE-----<br>hQIMAxfeBAiRMkTRAQ//X8m...<br>-----END PGP MESSAGE-----</div>
+        <div class="msg-meta"><i class="ti ti-lock" style="font-size:10px;color:#3fb950"></i>14:30 · PGP encrypted to your key</div>
+      </div>
+    </div>
+    <div class="compose">
+      <div class="icon-btn"><i class="ti ti-paperclip"></i></div>
+      <div class="compose-input" contenteditable="true" style="line-height:20px"></div>
+      <div class="compose-btn" style="background:rgba(42,120,214,.2);color:var(--ac)"><i class="ti ti-signature" style="font-size:14px" title="PGP Sign"></i></div>
+      <div class="compose-btn" style="background:var(--ac)"><i class="ti ti-send" style="font-size:14px;color:#fff"></i></div>
+    </div>
+  </div>
+</div>
+</body></html>
+
+</body></html>

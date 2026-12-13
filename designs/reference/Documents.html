@@ -1,0 +1,104 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Documents</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.42.0/dist/tabler-icons.min.css">
+<style>
+:root{--s0:#0b0b0b;--s1:#151515;--s2:#1a1a19;--s3:#1e1e1d;--b:rgba(255,255,255,.10);--bs:rgba(255,255,255,.18);--tp:#f0efec;--ts:#c3c2b7;--tm:#898781;--ac:#2a78d6;--gr:#009300;--re:#d03b3b;--am:#fab219;--r:8px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1024px;height:680px;background:var(--s0);font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--tp);overflow:hidden;display:flex;flex-direction:column}
+.titlebar{height:40px;background:var(--s1);border-bottom:1px solid var(--b);display:flex;align-items:center;padding:0 16px;flex-shrink:0;gap:8px}
+.dots{display:flex;gap:7px;margin-right:4px}.dot{width:12px;height:12px;border-radius:50%}
+.doc-title{font-size:13px;color:var(--tp);font-weight:500;flex:1;text-align:center}
+.save-status{font-size:11px;color:var(--gr);display:flex;align-items:center;gap:4px}
+.btn-sm{padding:4px 12px;border-radius:6px;font-size:11px;cursor:pointer;border:none;font-family:inherit}
+.btn-ghost{background:transparent;color:var(--tm);border:1px solid var(--b)}
+.toolbar{height:40px;border-bottom:1px solid var(--b);display:flex;align-items:center;padding:0 12px;gap:4px;flex-shrink:0;background:var(--s1)}
+.tb-btn{padding:4px 8px;border-radius:4px;background:transparent;border:none;color:var(--tm);font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:3px}
+.tb-btn:hover{background:var(--s2)}
+.tb-sep{width:1px;height:16px;background:var(--b);margin:0 2px}
+.tb-select{background:var(--s2);border:1px solid var(--b);border-radius:4px;padding:3px 8px;font-size:12px;color:var(--tp);cursor:pointer;font-family:inherit}
+.body{flex:1;display:flex;overflow:hidden}
+.doc-sidebar{width:200px;background:var(--s1);border-right:1px solid var(--b);padding:12px;flex-shrink:0;overflow-y:auto}
+.outline-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--tm);margin-bottom:8px}
+.outline-h1{font-size:13px;color:var(--tp);padding:4px 0;cursor:pointer;font-weight:500}
+.outline-h2{font-size:12px;color:var(--ts);padding:3px 0 3px 12px;cursor:pointer}
+.outline-h2.active{color:var(--ac)}
+.doc-canvas{flex:1;overflow-y:auto;padding:32px;background:#0e0e0e;display:flex;justify-content:center}
+.doc-page{width:680px;min-height:540px;background:var(--s0);border-radius:8px;box-shadow:0 2px 24px rgba(0,0,0,.4);padding:48px 56px;border:1px solid var(--b)}
+.enc-bar{background:rgba(0,147,0,.07);border:1px solid rgba(0,147,0,.2);border-radius:6px;padding:7px 12px;margin-bottom:24px;font-size:11px;color:#3fb950;display:flex;align-items:center;gap:8px}
+.doc-h1{font-size:24px;font-weight:700;color:var(--tp);margin-bottom:6px;border-bottom:1px solid var(--b);padding-bottom:12px;line-height:1.3}
+.doc-meta{font-size:12px;color:var(--tm);margin-bottom:24px;display:flex;gap:16px}
+.doc-h2{font-size:16px;font-weight:600;color:var(--tp);margin:20px 0 8px}
+.doc-p{font-size:14px;color:var(--ts);line-height:1.75;margin-bottom:12px}
+.doc-code{background:var(--s2);border:1px solid var(--b);border-radius:4px;padding:10px 14px;font-family:monospace;font-size:12px;color:#7ab8f5;margin-bottom:12px}
+.doc-ul{margin-left:18px;margin-bottom:12px}
+.doc-li{font-size:14px;color:var(--ts);line-height:1.7;margin-bottom:3px}
+.doc-aside{background:rgba(42,120,214,.07);border-left:3px solid var(--ac);border-radius:0 4px 4px 0;padding:10px 14px;margin-bottom:12px;font-size:13px;color:var(--ts)}
+</style></head><body>
+<div class="titlebar">
+  <div class="dots"><div class="dot" style="background:#ff5f57"></div><div class="dot" style="background:#febc2e"></div><div class="dot" style="background:#28c840"></div></div>
+  <div class="doc-title">Bastille OS — Security Policy v2.1</div>
+  <div class="save-status"><i class="ti ti-check" style="font-size:12px"></i>Saved · age-encrypted</div>
+  <button class="btn-sm btn-ghost" style="margin-left:8px">Export</button>
+</div>
+<div class="toolbar">
+  <select class="tb-select">
+    <option>Body</option>
+    <option>Heading 1</option>
+    <option>Heading 2</option>
+    <option>Code</option>
+  </select>
+  <div class="tb-sep"></div>
+  <button class="tb-btn"><b>B</b></button>
+  <button class="tb-btn"><i>I</i></button>
+  <button class="tb-btn"><u>U</u></button>
+  <button class="tb-btn"><s style="font-size:11px">S</s></button>
+  <div class="tb-sep"></div>
+  <button class="tb-btn"><i class="ti ti-list" style="font-size:14px"></i></button>
+  <button class="tb-btn"><i class="ti ti-list-numbers" style="font-size:14px"></i></button>
+  <button class="tb-btn"><i class="ti ti-code" style="font-size:14px"></i></button>
+  <button class="tb-btn"><i class="ti ti-blockquote" style="font-size:14px"></i></button>
+  <div class="tb-sep"></div>
+  <button class="tb-btn"><i class="ti ti-link" style="font-size:14px"></i></button>
+  <button class="tb-btn"><i class="ti ti-photo" style="font-size:14px"></i></button>
+  <div style="margin-left:auto;display:flex;gap:4px">
+    <button class="tb-btn"><i class="ti ti-users" style="font-size:14px"></i>Share</button>
+    <button class="tb-btn"><i class="ti ti-lock" style="font-size:14px;color:#3fb950"></i></button>
+  </div>
+</div>
+<div class="body">
+  <div class="doc-sidebar">
+    <div class="outline-label">Outline</div>
+    <div class="outline-h1">Security Policy v2.1</div>
+    <div class="outline-h2">1. Scope</div>
+    <div class="outline-h2 active">2. Threat Model</div>
+    <div class="outline-h2">3. Disk Encryption</div>
+    <div class="outline-h2">4. Network Security</div>
+    <div class="outline-h2">5. Key Management</div>
+    <div class="outline-h2">6. Audit Logging</div>
+    <div class="outline-h2">7. Incident Response</div>
+  </div>
+  <div class="doc-canvas">
+    <div class="doc-page">
+      <div class="enc-bar"><i class="ti ti-lock" style="font-size:15px"></i>age-encrypted · ~/.age/identity.age · auto-saved 14:28</div>
+      <div class="doc-h1">Bastille OS — Security Policy v2.1</div>
+      <div class="doc-meta"><span>Version 2.1</span><span>31 October 2026</span><span>Classification: Confidential</span></div>
+      <div class="doc-h2">2. Threat Model</div>
+      <div class="doc-p">The primary threat model for Bastille OS covers state-level adversaries, supply-chain compromise, physical-access attacks, and persistent firmware implants. The design assumes a hostile network at all times and treats disk encryption as the last line of defence against physical seizure.</div>
+      <div class="doc-aside">Adversary capability assumption: targeted surveillance with physical access potential. Budget and timeline are not constraints for the threat actor.</div>
+      <div class="doc-h2">3. Disk Encryption</div>
+      <div class="doc-p">All persistent storage must use LUKS2 with the following configuration:</div>
+      <ul class="doc-ul">
+        <li class="doc-li">KDF: argon2id with time=4, memory=1GiB, threads=4</li>
+        <li class="doc-li">Cipher: aes-xts-plain64 with 512-bit key</li>
+        <li class="doc-li">Passphrase rotation: every 30 days minimum</li>
+        <li class="doc-li">Header backup: stored offline on air-gapped media only</li>
+      </ul>
+      <div class="doc-code">cryptsetup luksFormat --type luks2 --cipher aes-xts-plain64 \
+  --key-size 512 --hash sha3-512 \
+  --pbkdf argon2id --iter-time 4000 /dev/sda2</div>
+    </div>
+  </div>
+</div>
+</body></html>
+
+</body></html>

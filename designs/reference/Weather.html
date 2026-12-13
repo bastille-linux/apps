@@ -1,0 +1,294 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Weather</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.42.0/dist/tabler-icons.min.css">
+<style>
+:root{--b:rgba(255,255,255,.10);--tp:#f0efec;--ts:#c3c2b7;--tm:#898781;--ac:#3eb8e0;--r:12px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1024px;height:680px;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--tp);overflow:hidden;display:flex;flex-direction:column;background:#0a0d1a}
+/* Night sky */
+.sky{position:fixed;inset:0;background:linear-gradient(160deg,#1c1b3a 0%,#0d1b35 45%,#2a1520 100%);z-index:0}
+.stars{position:fixed;inset:0;z-index:0;overflow:hidden}
+.stars::before,.stars::after{content:'';position:absolute;inset:0;background-image:radial-gradient(1px 1px at 10% 15%,rgba(255,255,255,.7) 0%,transparent 100%),radial-gradient(1px 1px at 25% 40%,rgba(255,255,255,.5) 0%,transparent 100%),radial-gradient(1.5px 1.5px at 40% 10%,rgba(255,255,255,.8) 0%,transparent 100%),radial-gradient(1px 1px at 55% 55%,rgba(255,255,255,.4) 0%,transparent 100%),radial-gradient(1px 1px at 70% 25%,rgba(255,255,255,.6) 0%,transparent 100%),radial-gradient(1.5px 1.5px at 80% 70%,rgba(255,255,255,.7) 0%,transparent 100%),radial-gradient(1px 1px at 90% 10%,rgba(255,255,255,.5) 0%,transparent 100%),radial-gradient(1px 1px at 15% 80%,rgba(255,255,255,.4) 0%,transparent 100%),radial-gradient(1px 1px at 35% 65%,rgba(255,255,255,.5) 0%,transparent 100%),radial-gradient(1px 1px at 60% 85%,rgba(255,255,255,.3) 0%,transparent 100%),radial-gradient(1px 1px at 45% 30%,rgba(255,255,255,.6) 0%,transparent 100%),radial-gradient(1px 1px at 75% 45%,rgba(255,255,255,.4) 0%,transparent 100%),radial-gradient(1px 1px at 5% 50%,rgba(255,255,255,.5) 0%,transparent 100%),radial-gradient(2px 2px at 88% 35%,rgba(200,220,255,.6) 0%,transparent 100%),radial-gradient(1px 1px at 20% 20%,rgba(255,255,255,.7) 0%,transparent 100%),radial-gradient(1px 1px at 50% 75%,rgba(255,255,255,.4) 0%,transparent 100%)}
+.stars::after{background-image:radial-gradient(1px 1px at 8% 60%,rgba(255,255,255,.5) 0%,transparent 100%),radial-gradient(1px 1px at 30% 5%,rgba(255,255,255,.6) 0%,transparent 100%),radial-gradient(1px 1px at 65% 40%,rgba(255,255,255,.4) 0%,transparent 100%),radial-gradient(1.5px 1.5px at 95% 55%,rgba(255,255,255,.7) 0%,transparent 100%),radial-gradient(1px 1px at 42% 90%,rgba(255,255,255,.3) 0%,transparent 100%),radial-gradient(1px 1px at 78% 15%,rgba(255,255,255,.5) 0%,transparent 100%),radial-gradient(1px 1px at 12% 35%,rgba(255,255,255,.6) 0%,transparent 100%),radial-gradient(1px 1px at 58% 20%,rgba(255,255,255,.4) 0%,transparent 100%),radial-gradient(1px 1px at 85% 80%,rgba(255,255,255,.5) 0%,transparent 100%),radial-gradient(1px 1px at 22% 95%,rgba(255,255,255,.3) 0%,transparent 100%)}
+/* Nebula cloud effect */
+.nebula{position:fixed;width:500px;height:500px;background:radial-gradient(ellipse,rgba(80,60,120,.25) 0%,transparent 70%);top:-100px;right:100px;z-index:0;border-radius:50%}
+.nebula2{position:fixed;width:400px;height:300px;background:radial-gradient(ellipse,rgba(100,30,50,.2) 0%,transparent 70%);bottom:50px;right:200px;z-index:0;border-radius:50%}
+
+.app{position:relative;z-index:1;display:flex;height:100%}
+/* Left sidebar */
+.sidebar{width:290px;padding:12px 8px;display:flex;flex-direction:column;gap:2px;flex-shrink:0;overflow-y:auto}
+.sidebar::-webkit-scrollbar{width:0}
+.search-bar{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.10);border-radius:10px;padding:8px 12px;margin-bottom:8px}
+.search-bar i{color:rgba(255,255,255,.5);font-size:14px}
+.search-bar span{font-size:14px;color:rgba(255,255,255,.45)}
+.city-card{border-radius:14px;padding:12px 14px;cursor:pointer;background:rgba(255,255,255,.07);margin-bottom:2px;border:1px solid transparent;position:relative;overflow:hidden;min-height:100px}
+.city-card::before{content:'';position:absolute;inset:0;border-radius:14px;background:linear-gradient(135deg,rgba(20,40,80,.6) 0%,rgba(10,20,40,.4) 100%)}
+.city-card.active{background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.15)}
+.city-card-inner{position:relative;z-index:1}
+.city-name{font-size:17px;font-weight:600;color:#fff;margin-bottom:2px}
+.city-sub{font-size:12px;color:rgba(255,255,255,.55);margin-bottom:10px}
+.city-temp{font-size:30px;font-weight:200;color:#fff;position:absolute;top:8px;right:0}
+.city-condition{font-size:12px;color:rgba(255,255,255,.6);margin-top:8px}
+.city-hl{font-size:12px;color:rgba(255,255,255,.5);float:right}
+
+/* Main panel */
+.main{flex:1;display:flex;flex-direction:column;padding:16px 20px 16px 12px;overflow-y:auto;gap:10px}
+.main::-webkit-scrollbar{width:0}
+/* Hero */
+.hero{text-align:center;padding:12px 0 4px}
+.hero-label{font-size:11px;font-weight:600;letter-spacing:.08em;color:rgba(255,255,255,.5);text-transform:uppercase;margin-bottom:4px}
+.hero-city{font-size:40px;font-weight:300;color:#fff;letter-spacing:-.5px;margin-bottom:-4px}
+.hero-temp{font-size:80px;font-weight:200;color:#fff;letter-spacing:-4px;line-height:1}
+.hero-temp sup{font-size:36px;vertical-align:super;font-weight:300}
+.hero-desc{font-size:16px;color:rgba(255,255,255,.75);margin-top:2px}
+.hero-meta{font-size:13px;color:rgba(255,255,255,.55);margin-top:4px}
+
+/* Card grid */
+.cards-grid{display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:8px}
+.card{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.10);border-radius:14px;padding:14px}
+.card-label{font-size:10px;font-weight:600;letter-spacing:.07em;color:rgba(255,255,255,.45);text-transform:uppercase;display:flex;align-items:center;gap:5px;margin-bottom:8px}
+.card-big{font-size:36px;font-weight:200;color:#fff;letter-spacing:-1px}
+.card-sub{font-size:13px;color:rgba(255,255,255,.6);margin-top:2px}
+
+/* Feels like slider */
+.feels-track{height:4px;background:rgba(255,255,255,.15);border-radius:2px;margin:8px 0 4px;position:relative}
+.feels-fill{height:100%;background:linear-gradient(90deg,#3eb8e0,#7dd3fc);border-radius:2px;width:40%}
+.feels-dot{position:absolute;top:50%;left:40%;transform:translate(-50%,-50%);width:16px;height:16px;background:#3eb8e0;border-radius:50%;box-shadow:0 0 8px rgba(62,184,224,.8);display:flex;align-items:center;justify-content:center}
+.feels-dot span{font-size:8px;color:#fff;font-weight:700}
+.feels-ends{display:flex;justify-content:space-between;font-size:10px;color:rgba(255,255,255,.4)}
+
+/* Sunrise arc */
+.sunrise-arc{position:relative;height:50px;margin:4px 0}
+.arc-svg{width:100%;height:50px}
+.sunrise-times{display:flex;justify-content:space-between;font-size:11px;color:rgba(255,255,255,.5)}
+.sunrise-times span:first-child{color:rgba(255,255,255,.8);font-weight:500}
+
+/* Conditions grid (hourly) */
+.conditions-card{grid-column:span 3}
+.cond-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.cond-tabs{display:flex;gap:4px}
+.cond-tab{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.08);cursor:pointer;font-size:14px}
+.cond-tab.active{background:rgba(255,255,255,.18)}
+.cond-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:2px}
+.cond-col{text-align:center;padding:4px 2px}
+.cond-time{font-size:10px;color:rgba(255,255,255,.5);margin-bottom:5px}
+.cond-icon{font-size:18px;margin-bottom:4px}
+.cond-temp{font-size:13px;font-weight:500;color:#fff}
+
+/* Wind card */
+.wind-rows{display:flex;flex-direction:column;gap:5px;margin-bottom:8px}
+.wind-row{display:flex;align-items:center;justify-content:space-between;font-size:12px}
+.wind-key{color:rgba(255,255,255,.5)}
+.wind-val{color:rgba(255,255,255,.85);font-weight:500}
+.compass{width:80px;height:80px;position:relative;flex-shrink:0}
+.compass-ring{width:80px;height:80px;border-radius:50%;border:1px solid rgba(255,255,255,.15);position:relative;display:flex;align-items:center;justify-content:center}
+.compass-dir{position:absolute;font-size:9px;font-weight:700;color:rgba(255,255,255,.4)}
+.compass-dir.n{top:3px;left:50%;transform:translateX(-50%);color:rgba(255,255,255,.7)}
+.compass-dir.s{bottom:3px;left:50%;transform:translateX(-50%)}
+.compass-dir.e{right:4px;top:50%;transform:translateY(-50%)}
+.compass-dir.w{left:4px;top:50%;transform:translateY(-50%)}
+.compass-needle{position:absolute;top:50%;left:50%;width:2px;height:28px;background:linear-gradient(180deg,#fff 0%,rgba(255,255,255,.3) 100%);border-radius:1px;transform-origin:bottom center;transform:translate(-50%,-100%) rotate(-125deg)}
+.compass-center{width:6px;height:6px;background:#fff;border-radius:50%;position:absolute}
+
+/* Moon */
+.moon-img{width:70px;height:70px;border-radius:50%;background:radial-gradient(circle at 60% 40%,#c8c8c8 0%,#888 40%,#555 70%,#333 100%);box-shadow:inset -15px -5px 20px rgba(0,0,0,.5),0 0 20px rgba(200,200,200,.1);flex-shrink:0}
+.moon-rows{flex:1;display:flex;flex-direction:column;gap:5px}
+.moon-row{display:flex;justify-content:space-between;font-size:12px}
+.moon-key{color:rgba(255,255,255,.5)}
+.moon-val{color:rgba(255,255,255,.85);font-weight:500}
+
+/* 7-day */
+.forecast-card{grid-column:span 3}
+.forecast-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.forecast-row:last-child{border-bottom:none}
+.fday{font-size:13px;color:rgba(255,255,255,.85);width:40px;font-weight:500}
+.ficon{font-size:18px;width:28px;text-align:center}
+.frain{font-size:11px;color:#3eb8e0;width:30px;text-align:center}
+.fbar-wrap{flex:1;display:flex;align-items:center;gap:6px}
+.flo{font-size:12px;color:rgba(255,255,255,.45);width:22px;text-align:right}
+.fbar{flex:1;height:4px;background:rgba(255,255,255,.12);border-radius:2px;position:relative}
+.fbar-fill{position:absolute;height:100%;border-radius:2px;background:linear-gradient(90deg,#3eb8e0,#7dd3fc)}
+.fhi{font-size:12px;color:rgba(255,255,255,.9);width:28px;font-weight:500}
+</style></head><body>
+<div class="sky"></div>
+<div class="stars"></div>
+<div class="nebula"></div>
+<div class="nebula2"></div>
+<div class="app">
+  <div class="sidebar">
+    <div class="search-bar"><i class="ti ti-search"></i><span>Search for a city or airport</span></div>
+    <div class="city-card active">
+      <div class="city-card-inner">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+          <div>
+            <div class="city-name">Palanga</div>
+            <div class="city-sub">My Location</div>
+          </div>
+          <div class="city-temp">6°</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:28px">
+          <div class="city-condition">Mostly Clear</div>
+          <div class="city-hl">H:10° L:5°</div>
+        </div>
+      </div>
+    </div>
+    <div class="city-card">
+      <div class="city-card-inner">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+          <div>
+            <div class="city-name">Vilnius</div>
+            <div class="city-sub">9:55 PM</div>
+          </div>
+          <div class="city-temp">7°</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:28px">
+          <div class="city-condition">Partly Cloudy</div>
+          <div class="city-hl">H:9° L:6°</div>
+        </div>
+      </div>
+    </div>
+    <div class="city-card">
+      <div class="city-card-inner">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+          <div>
+            <div class="city-name">Kaunas</div>
+            <div class="city-sub">9:55 PM · 🏠 Home</div>
+          </div>
+          <div class="city-temp">7°</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:28px">
+          <div class="city-condition">Partly Cloudy</div>
+          <div class="city-hl">H:10° L:6°</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="hero">
+      <div class="hero-label">My Location</div>
+      <div class="hero-city">Palanga</div>
+      <div class="hero-temp">6<sup>°</sup></div>
+      <div class="hero-desc">Mostly Clear</div>
+      <div class="hero-meta">Feels Like: 3° &nbsp;·&nbsp; H:10° L:5°</div>
+    </div>
+
+    <div class="cards-grid">
+      <!-- Feels Like -->
+      <div class="card">
+        <div class="card-label"><i class="ti ti-temperature"></i>Feels Like</div>
+        <div class="card-big">3°</div>
+        <div class="card-sub">Actual: 6°</div>
+        <div class="feels-track">
+          <div class="feels-fill"></div>
+          <div class="feels-dot"><span>3°</span></div>
+        </div>
+        <div class="feels-ends"><span>−5°</span><span style="color:rgba(255,255,255,.6);font-size:9px">Wind is making it feel colder.</span></div>
+      </div>
+
+      <!-- Sunrise -->
+      <div class="card">
+        <div class="card-label"><i class="ti ti-sunrise"></i>Sunrise</div>
+        <div class="card-big" style="font-size:26px;margin-bottom:4px">7:42<span style="font-size:14px">AM</span></div>
+        <svg class="arc-svg" viewBox="0 0 120 50" fill="none">
+          <path d="M10 45 Q60 5 110 45" stroke="rgba(255,255,255,.2)" stroke-width="1.5" fill="none"/>
+          <path d="M10 45 Q60 5 110 45" stroke="rgba(62,184,224,.6)" stroke-width="1.5" fill="none" stroke-dasharray="120" stroke-dashoffset="70"/>
+          <circle cx="80" cy="28" r="5" fill="#f5c518" opacity=".9"/>
+          <circle cx="80" cy="28" r="8" fill="rgba(245,197,24,.15)"/>
+        </svg>
+        <div class="sunrise-times"><span>7:42 AM</span><span>Sunset: 4:55 PM</span></div>
+      </div>
+
+      <!-- Conditions hourly -->
+      <div class="card" style="padding:12px 14px">
+        <div class="cond-header">
+          <div class="card-label" style="margin-bottom:0">Conditions · Temperature (°C)</div>
+          <div class="cond-tabs">
+            <div class="cond-tab active">☁️</div>
+            <div class="cond-tab" style="font-size:11px">💧</div>
+            <div class="cond-tab" style="font-size:11px">💨</div>
+          </div>
+        </div>
+        <div class="cond-grid">
+          <div class="cond-col"><div class="cond-time">Now</div><div class="cond-icon">🌙</div><div class="cond-temp">6°</div></div>
+          <div class="cond-col"><div class="cond-time">10PM</div><div class="cond-icon">🌙</div><div class="cond-temp">6°</div></div>
+          <div class="cond-col"><div class="cond-time">11PM</div><div class="cond-icon">🌙</div><div class="cond-temp">5°</div></div>
+          <div class="cond-col"><div class="cond-time">12AM</div><div class="cond-icon">🌙</div><div class="cond-temp">5°</div></div>
+          <div class="cond-col"><div class="cond-time">1AM</div><div class="cond-icon">🌙</div><div class="cond-temp">4°</div></div>
+          <div class="cond-col"><div class="cond-time">2AM</div><div class="cond-icon">🌙</div><div class="cond-temp">4°</div></div>
+        </div>
+      </div>
+
+      <!-- Wind -->
+      <div class="card">
+        <div class="card-label"><i class="ti ti-wind"></i>Wind</div>
+        <div style="display:flex;gap:10px;align-items:center">
+          <div class="wind-rows" style="flex:1">
+            <div class="wind-row"><span class="wind-key">Wind</span><span class="wind-val">10 km/h</span></div>
+            <div class="wind-row"><span class="wind-key">Gusts</span><span class="wind-val">22 km/h</span></div>
+            <div class="wind-row"><span class="wind-key">Direction</span><span class="wind-val">55° NE</span></div>
+          </div>
+          <div class="compass">
+            <div class="compass-ring">
+              <span class="compass-dir n">N</span>
+              <span class="compass-dir s">S</span>
+              <span class="compass-dir e">E</span>
+              <span class="compass-dir w">W</span>
+              <div class="compass-needle"></div>
+              <div class="compass-center"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Moon -->
+      <div class="card">
+        <div class="card-label"><i class="ti ti-moon"></i>Waning Gibbous</div>
+        <div style="display:flex;gap:12px;align-items:center">
+          <div class="moon-img"></div>
+          <div class="moon-rows">
+            <div class="moon-row"><span class="moon-key">Illumination</span><span class="moon-val">62%</span></div>
+            <div class="moon-row"><span class="moon-key">Next Moonset</span><span class="moon-val">2:38 PM</span></div>
+            <div class="moon-row"><span class="moon-key">Next Full Moon</span><span class="moon-val">24 days</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 7-day -->
+      <div class="card forecast-card" style="padding:12px 14px">
+        <div class="card-label" style="margin-bottom:10px"><i class="ti ti-calendar"></i>7-Day Forecast</div>
+        <div class="forecast-row">
+          <span class="fday">Today</span><span class="ficon">🌙</span><span class="frain"></span>
+          <div class="fbar-wrap"><span class="flo">5°</span><div class="fbar"><div class="fbar-fill" style="left:0;width:70%"></div></div><span class="fhi">10°</span></div>
+        </div>
+        <div class="forecast-row">
+          <span class="fday">Sun</span><span class="ficon">🌤</span><span class="frain"></span>
+          <div class="fbar-wrap"><span class="flo">3°</span><div class="fbar"><div class="fbar-fill" style="left:0;width:85%"></div></div><span class="fhi">9°</span></div>
+        </div>
+        <div class="forecast-row">
+          <span class="fday">Mon</span><span class="ficon">☁️</span><span class="frain">65%</span>
+          <div class="fbar-wrap"><span class="flo">4°</span><div class="fbar"><div class="fbar-fill" style="left:5%;width:75%"></div></div><span class="fhi">9°</span></div>
+        </div>
+        <div class="forecast-row">
+          <span class="fday">Tue</span><span class="ficon">🌧</span><span class="frain">60%</span>
+          <div class="fbar-wrap"><span class="flo">6°</span><div class="fbar"><div class="fbar-fill" style="left:15%;width:60%"></div></div><span class="fhi">10°</span></div>
+        </div>
+        <div class="forecast-row">
+          <span class="fday">Wed</span><span class="ficon">☁️</span><span class="frain"></span>
+          <div class="fbar-wrap"><span class="flo">5°</span><div class="fbar"><div class="fbar-fill" style="left:10%;width:65%"></div></div><span class="fhi">9°</span></div>
+        </div>
+        <div class="forecast-row">
+          <span class="fday">Thu</span><span class="ficon">🌤</span><span class="frain"></span>
+          <div class="fbar-wrap"><span class="flo">8°</span><div class="fbar"><div class="fbar-fill" style="left:25%;width:55%"></div></div><span class="fhi">11°</span></div>
+        </div>
+        <div class="forecast-row">
+          <span class="fday">Fri</span><span class="ficon">🌦</span><span class="frain">35%</span>
+          <div class="fbar-wrap"><span class="flo">6°</span><div class="fbar"><div class="fbar-fill" style="left:15%;width:55%"></div></div><span class="fhi">9°</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</body></html>
+
+</body></html>

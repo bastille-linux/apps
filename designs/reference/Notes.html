@@ -1,0 +1,184 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Notes</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.42.0/dist/tabler-icons.min.css">
+<style>
+:root{--s0:#0b0b0b;--s1:#151515;--s2:#1a1a19;--s3:#1e1e1d;--b:rgba(255,255,255,.10);--tp:#f0efec;--ts:#c3c2b7;--tm:#898781;--ac:#2a78d6;--gr:#009300;--re:#d03b3b;--am:#fab219;--r:8px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1024px;height:680px;background:var(--s0);font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--tp);overflow:hidden;display:flex;flex-direction:column}
+.titlebar{height:40px;background:var(--s1);border-bottom:1px solid var(--b);display:flex;align-items:center;padding:0 16px;flex-shrink:0}
+.dots{display:flex;gap:7px;margin-right:14px}.dot{width:12px;height:12px;border-radius:50%}
+.title{flex:1;text-align:center;font-size:13px;color:var(--tm);font-weight:500}
+.btn-sm{padding:4px 12px;border-radius:6px;font-size:11px;cursor:pointer;border:none;font-family:inherit;background:var(--ac);color:#fff;font-weight:600}
+.body{flex:1;display:flex;overflow:hidden}
+/* Sidebar */
+.sidebar{width:200px;background:var(--s1);border-right:1px solid var(--b);padding:10px 8px;flex-shrink:0;overflow-y:auto}
+.sb-label{font-size:10px;font-weight:600;color:var(--tm);text-transform:uppercase;letter-spacing:.06em;padding:6px 8px 4px}
+.sb-item{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:var(--r);cursor:pointer;font-size:12px;color:var(--ts);margin-bottom:1px}
+.sb-item:hover{background:var(--s2)}
+.sb-item.active{background:rgba(42,120,214,.12);color:var(--tp)}
+.sb-item.active i{color:var(--ac)}
+.sb-item i{font-size:14px;color:var(--tm)}
+.sb-count{margin-left:auto;font-size:10px;color:var(--tm)}
+/* Note list */
+.list{width:240px;border-right:1px solid var(--b);display:flex;flex-direction:column;flex-shrink:0}
+.list-header{padding:10px 12px;border-bottom:1px solid var(--b)}
+.search{display:flex;align-items:center;gap:6px;background:var(--s2);border:1px solid var(--b);border-radius:6px;padding:5px 8px}
+.search i{color:var(--tm);font-size:12px}.search span{font-size:12px;color:var(--tm)}
+.notes{flex:1;overflow-y:auto}
+.notes::-webkit-scrollbar{width:4px}.notes::-webkit-scrollbar-thumb{background:var(--b)}
+.note-row{padding:10px 12px;border-bottom:1px solid var(--b);cursor:pointer;position:relative}
+.note-row:hover{background:var(--s2)}
+.note-row.active{background:rgba(42,120,214,.10);border-left:2px solid var(--ac);padding-left:10px}
+.note-title{font-size:13px;font-weight:500;color:var(--tp);margin-bottom:3px;display:flex;align-items:center;gap:6px}
+.note-preview{font-size:11px;color:var(--tm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:4px}
+.note-meta{display:flex;align-items:center;gap:6px}
+.note-date{font-size:10px;color:var(--tm)}
+.note-tag{font-size:9px;padding:1px 5px;border-radius:3px;font-weight:600}
+.tag-md{background:rgba(42,120,214,.12);color:#7ab8f5;border:1px solid rgba(42,120,214,.2)}
+.tag-pin{background:rgba(250,178,25,.14);color:#fab219;border:1px solid rgba(250,178,25,.25)}
+.tag-age{background:rgba(0,147,0,.1);color:#3fb950;border:1px solid rgba(0,147,0,.2)}
+.tag-locked{background:rgba(208,59,59,.12);color:#f87171;border:1px solid rgba(208,59,59,.2)}
+/* PIN lock screen */
+.pin-screen{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(0,0,0,.6);backdrop-filter:blur(20px)}
+.pin-icon{font-size:40px;color:var(--am)}
+.pin-title{font-size:15px;font-weight:600;color:var(--tp)}
+.pin-sub{font-size:12px;color:var(--tm)}
+.pin-dots{display:flex;gap:10px;margin:4px 0}
+.pin-dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--am)}
+.pin-dot.filled{background:var(--am)}
+.pin-pad{display:grid;grid-template-columns:repeat(3,52px);gap:8px}
+.pin-key{width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.07);border:1px solid var(--b);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:500;cursor:pointer;color:var(--tp)}
+.pin-key:hover{background:rgba(255,255,255,.12)}
+.pin-key.del{font-size:14px;color:var(--tm)}
+/* Editor */
+.editor{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.ed-toolbar{height:38px;border-bottom:1px solid var(--b);display:flex;align-items:center;padding:0 12px;gap:4px;flex-shrink:0;background:var(--s1)}
+.tb-btn{padding:4px 8px;border-radius:4px;background:transparent;border:none;color:var(--tm);font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.tb-btn:hover{background:var(--s2)}
+.tb-sep{width:1px;height:16px;background:var(--b);margin:0 2px}
+.ed-body{flex:1;padding:24px 28px;overflow-y:auto;line-height:1.75}
+.ed-body::-webkit-scrollbar{width:4px}.ed-body::-webkit-scrollbar-thumb{background:var(--b)}
+/* Markdown-rendered content */
+.md-h1{font-size:22px;font-weight:700;color:var(--tp);margin-bottom:6px;padding-bottom:8px;border-bottom:1px solid var(--b)}
+.md-h2{font-size:15px;font-weight:600;color:var(--tp);margin:16px 0 6px}
+.md-h3{font-size:13px;font-weight:600;color:var(--ts);margin:12px 0 4px}
+.md-p{font-size:13px;color:var(--ts);margin-bottom:10px}
+.md-code-inline{background:var(--s2);border:1px solid var(--b);border-radius:3px;padding:1px 5px;font-family:monospace;font-size:12px;color:#7ab8f5}
+.md-code-block{background:var(--s2);border:1px solid var(--b);border-radius:6px;padding:12px 14px;font-family:monospace;font-size:12px;color:#7ab8f5;margin-bottom:12px;overflow-x:auto}
+.md-ul{margin-left:18px;margin-bottom:10px}
+.md-li{font-size:13px;color:var(--ts);margin-bottom:3px;line-height:1.6}
+.md-blockquote{border-left:3px solid var(--ac);padding:8px 12px;background:rgba(42,120,214,.07);border-radius:0 4px 4px 0;margin-bottom:10px;font-size:13px;color:var(--ts)}
+.md-tag{display:inline-block;font-size:10px;padding:1px 6px;border-radius:3px;font-weight:600;margin-right:4px;margin-bottom:4px}
+.md-render-badge{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--tm);margin-bottom:12px}
+</style></head><body>
+<div class="titlebar">
+  <div class="dots"><div class="dot" style="background:#ff5f57"></div><div class="dot" style="background:#febc2e"></div><div class="dot" style="background:#28c840"></div></div>
+  <div class="title">Notes</div>
+  <button class="btn-sm">+ Note</button>
+</div>
+<div class="body">
+  <div class="sidebar">
+    <div class="sb-label">Folders</div>
+    <div class="sb-item active"><i class="ti ti-notes"></i>All Notes<span class="sb-count">12</span></div>
+    <div class="sb-item"><i class="ti ti-star"></i>Pinned<span class="sb-count">3</span></div>
+    <div class="sb-item"><i class="ti ti-lock"></i>PIN Protected<span class="sb-count">2</span></div>
+    <div class="sb-item"><i class="ti ti-markdown"></i>Markdown<span class="sb-count">5</span></div>
+    <div class="sb-label" style="margin-top:6px">Tags</div>
+    <div class="sb-item"><i class="ti ti-shield" style="color:var(--ac)"></i>security</div>
+    <div class="sb-item"><i class="ti ti-key" style="color:var(--am)"></i>keys</div>
+    <div class="sb-item"><i class="ti ti-code" style="color:#3fb950)"></i>scripts</div>
+    <div class="sb-item"><i class="ti ti-brain" style="color:#7c3aed"></i>opsec</div>
+  </div>
+
+  <div class="list">
+    <div class="list-header">
+      <div class="search"><i class="ti ti-search"></i><span>Search notes…</span></div>
+    </div>
+    <div class="notes">
+      <div class="note-row active">
+        <div class="note-title"><i class="ti ti-markdown" style="font-size:12px;color:var(--ac)"></i>Bastille Hardening Checklist</div>
+        <div class="note-preview"># Hardening Checklist — Bastille OS v2.1</div>
+        <div class="note-meta"><span class="note-date">Today</span><span class="note-tag tag-md">MD</span><span class="note-tag tag-age">age-encrypted</span></div>
+      </div>
+      <div class="note-row">
+        <div class="note-title"><i class="ti ti-lock" style="font-size:12px;color:var(--am)"></i>Master Passphrase Log</div>
+        <div class="note-preview">🔒 Requires PIN to view</div>
+        <div class="note-meta"><span class="note-date">3 days ago</span><span class="note-tag tag-pin">PIN</span><span class="note-tag tag-age">age-encrypted</span></div>
+      </div>
+      <div class="note-row">
+        <div class="note-title">Threat Model — Q4 2026</div>
+        <div class="note-preview">Adversary profile updated after Berlin…</div>
+        <div class="note-meta"><span class="note-date">Oct 28</span><span class="note-tag tag-pin">PIN</span></div>
+      </div>
+      <div class="note-row">
+        <div class="note-title"><i class="ti ti-markdown" style="font-size:12px;color:var(--ac)"></i>WireGuard Setup Notes</div>
+        <div class="note-preview">## Server config wg0.conf…</div>
+        <div class="note-meta"><span class="note-date">Oct 25</span><span class="note-tag tag-md">MD</span></div>
+      </div>
+      <div class="note-row">
+        <div class="note-title">AppArmor Custom Profiles</div>
+        <div class="note-preview">bastille-browser profile — deny /proc/**…</div>
+        <div class="note-meta"><span class="note-date">Oct 20</span></div>
+      </div>
+      <div class="note-row">
+        <div class="note-title"><i class="ti ti-markdown" style="font-size:12px;color:var(--ac)"></i>LUKS2 Passphrase Rotation</div>
+        <div class="note-preview">## Rotation Protocol…</div>
+        <div class="note-meta"><span class="note-date">Oct 15</span><span class="note-tag tag-md">MD</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Editor showing rendered .md file -->
+  <div class="editor">
+    <div class="ed-toolbar">
+      <div class="tb-btn" style="font-size:11px;color:var(--ac);font-weight:600"><i class="ti ti-markdown" style="font-size:13px"></i>&nbsp;MD</div>
+      <div class="tb-sep"></div>
+      <div class="tb-btn"><i class="ti ti-eye" style="font-size:14px;color:var(--ac)"></i></div>
+      <div class="tb-btn"><i class="ti ti-pencil" style="font-size:14px"></i></div>
+      <div class="tb-sep"></div>
+      <div style="margin-left:auto;display:flex;gap:4px">
+        <div class="tb-btn"><i class="ti ti-lock" style="font-size:14px;color:#3fb950"></i></div>
+        <div class="tb-btn"><i class="ti ti-pin" style="font-size:14px"></i></div>
+        <div class="tb-btn"><i class="ti ti-dots" style="font-size:14px"></i></div>
+      </div>
+    </div>
+    <div class="ed-body">
+      <div class="md-render-badge"><i class="ti ti-markdown" style="font-size:12px"></i>Rendered Markdown · age-encrypted · Last edited today 13:44</div>
+      <div style="margin-bottom:8px">
+        <span class="md-tag" style="background:rgba(42,120,214,.12);color:#7ab8f5;border:1px solid rgba(42,120,214,.2)">security</span>
+        <span class="md-tag" style="background:rgba(0,147,0,.1);color:#3fb950;border:1px solid rgba(0,147,0,.2)">opsec</span>
+        <span class="md-tag" style="background:rgba(124,58,237,.12);color:#a78bfa;border:1px solid rgba(124,58,237,.2)">bastille-os</span>
+      </div>
+      <div class="md-h1">Bastille Hardening Checklist v2.1</div>
+      <div class="md-h2">Boot &amp; Kernel</div>
+      <ul class="md-ul">
+        <li class="md-li">✅ Secure Boot with custom MOK enrolled</li>
+        <li class="md-li">✅ <code class="md-code-inline">kptr_restrict=2</code>, <code class="md-code-inline">dmesg_restrict=1</code></li>
+        <li class="md-li">✅ <code class="md-code-inline">ptrace_scope=3</code> — blocks all ptrace except root</li>
+        <li class="md-li">✅ <code class="md-code-inline">mitigations=auto,nosmt</code> — spectre/meltdown on</li>
+        <li class="md-li">⬜ Intel ME HAP bit verification pending reboot</li>
+      </ul>
+      <div class="md-h2">Disk Encryption</div>
+      <ul class="md-ul">
+        <li class="md-li">✅ LUKS2 with argon2id — configured</li>
+        <li class="md-li">✅ Header backup on offline USB</li>
+        <li class="md-li">⬜ Passphrase rotation due <strong>Nov 1</strong></li>
+      </ul>
+      <div class="md-h2">Network</div>
+      <div class="md-blockquote">All outbound traffic routes via WireGuard unless explicitly overridden. Browser traffic additionally goes through Tor.</div>
+      <div class="md-code-block">wg show wg0 | grep "latest handshake"
+# expected: &lt; 3 minutes</div>
+      <div class="md-h3">DNS</div>
+      <div class="md-p">DNS-over-TLS enforced via <code class="md-code-inline">systemd-resolved</code>. Fallback disabled. DNSSEC validation: <strong>on</strong>.</div>
+      <div class="md-h2">Application Sandboxing</div>
+      <ul class="md-ul">
+        <li class="md-li">✅ AppArmor enforcing — 34 profiles</li>
+        <li class="md-li">✅ Flatpak filesystem portals locked down</li>
+        <li class="md-li">✅ USBGuard default-block policy</li>
+      </ul>
+    </div>
+  </div>
+</div>
+</body></html>
+
+</body></html>

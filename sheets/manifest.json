@@ -1,8 +1,12 @@
 {
   "id": "com.bastille.sheets",
   "name": "Sheets",
-  "description": "LibreOffice Calc launcher",
-  "version": "0.1.0",
+  "description": "Editable spreadsheet workspace with CSV export and LibreOffice Calc handoff",
+  "version": "0.3.1",
   "exec": "main.py",
-  "deps": ["python3-gi","gir1.2-gtk-4.0","gir1.2-adw-1"]
+  "deps": [
+    "python3-gi",
+    "gir1.2-gtk-4.0",
+    "gir1.2-adw-1"
+  ]
 }
