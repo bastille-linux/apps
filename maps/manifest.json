@@ -1,12 +1,13 @@
 {
   "id": "com.bastille.maps",
   "name": "Maps",
-  "description": "Offline maps viewer",
-  "version": "0.2.1",
+  "description": "OpenStreetMap maps: search, nearby, directions, saved places",
+  "version": "0.3.0",
   "exec": "main.py",
   "deps": [
     "python3-gi",
     "gir1.2-gtk-4.0",
-    "gir1.2-adw-1"
+    "gir1.2-adw-1",
+    "gir1.2-webkit-6.0"
   ]
 }

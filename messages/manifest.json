@@ -1,8 +1,8 @@
 {
   "id": "com.bastille.messages",
   "name": "Messages",
-  "description": "Signal / Session / GPG messaging hub",
-  "version": "0.1.1",
+  "description": "Signal, Session and PGP conversations with PIN-locked chats",
+  "version": "0.2.0",
   "exec": "main.py",
   "deps": [
     "python3-gi",

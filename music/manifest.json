@@ -1,8 +1,8 @@
 {
   "id": "com.bastille.music",
   "name": "Music",
-  "description": "Local music player",
-  "version": "0.2.1",
+  "description": "Local music player: album grid, playlists, favourites (GStreamer)",
+  "version": "0.3.0",
   "exec": "main.py",
   "deps": [
     "python3-gi",

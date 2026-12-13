@@ -1,8 +1,8 @@
 {
   "id": "com.bastille.documents",
   "name": "Documents",
-  "description": "Local document workspace with editable drafts and LibreOffice Writer handoff",
-  "version": "0.3.1",
+  "description": "Rich-text documents (Markdown) with outline, age encryption, LibreOffice hand-off",
+  "version": "0.4.0",
   "exec": "main.py",
   "deps": [
     "python3-gi",

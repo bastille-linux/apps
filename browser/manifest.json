@@ -1,12 +1,13 @@
 {
   "id": "com.bastille.browser",
   "name": "Browser",
-  "description": "Tor+Zen hybrid privacy browser",
-  "version": "0.1.1",
+  "description": "Privacy browser: built-in Tor, tracker blocking, live circuit panel",
+  "version": "0.2.0",
   "exec": "main.py",
   "deps": [
     "python3-gi",
     "gir1.2-gtk-4.0",
-    "gir1.2-adw-1"
+    "gir1.2-adw-1",
+    "gir1.2-webkit-6.0"
   ]
 }
