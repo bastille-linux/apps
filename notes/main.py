@@ -3,7 +3,7 @@
 import gi
 gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
-import os, sys, json, subprocess, hashlib, re
+import os, sys, json, subprocess, hashlib, re, datetime
 from pathlib import Path
 from gi.repository import Gtk, Adw, Gio, GLib
 
@@ -47,6 +47,14 @@ def decrypt_note(passphrase: str, path: Path) -> str | None:
 
 def pin_hash(pin: str) -> str:
     return hashlib.sha256(pin.encode()).hexdigest()
+
+
+def password_field(placeholder: str):
+    field = Gtk.Entry()
+    field.set_visibility(False)
+    field.set_input_purpose(Gtk.InputPurpose.PASSWORD)
+    field.set_placeholder_text(placeholder)
+    return field
 
 
 def load_meta():
@@ -101,6 +109,7 @@ def render_markdown(text: str) -> str:
 class NoteRow(Gtk.ListBoxRow):
     def __init__(self, path: Path, meta: dict):
         super().__init__()
+        self.add_css_class("b2-note-row")
         self.path = path
         self.meta = meta
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
@@ -112,14 +121,34 @@ class NoteRow(Gtk.ListBoxRow):
         title_lbl.set_halign(Gtk.Align.START)
         title_lbl.set_hexpand(True)
         title_lbl.set_ellipsize(3)
+        title_lbl.add_css_class("b2-note-title")
         title_row.append(title_lbl)
 
         if meta.get("pin_protected"):
             lock = Gtk.Image.new_from_icon_name("changes-prevent-symbolic")
             lock.set_pixel_size(12)
             title_row.append(lock)
+        if meta.get("pinned"):
+            star = Gtk.Image.new_from_icon_name("starred-symbolic")
+            star.set_pixel_size(12)
+            title_row.append(star)
 
         box.append(title_row)
+
+        if meta.get("pin_protected"):
+            preview = "🔒 Requires PIN to view"
+        elif path.suffix.lower() == ".md":
+            try:
+                lines = [line.strip() for line in path.read_text(errors="replace").splitlines() if line.strip()]
+                preview = next((line.lstrip("# ") for line in lines if not line.startswith("#")),
+                               lines[0] if lines else "Empty note")
+            except OSError:
+                preview = "Markdown note"
+        else:
+            preview = "🔒 Encrypted note"
+        preview_lbl = Gtk.Label(label=preview, xalign=0, ellipsize=3)
+        preview_lbl.add_css_class("b2-note-preview")
+        box.append(preview_lbl)
 
         tags = meta.get("tags", [])
         is_md = path.suffix.lower() == ".md" or meta.get("is_md")
@@ -132,6 +161,19 @@ class NoteRow(Gtk.ListBoxRow):
             t = Gtk.Label(label=tag)
             t.add_css_class("caption"); t.add_css_class("dim-label")
             tag_row.append(t)
+        if path.suffix.lower() in {".age", ".gpg"}:
+            encrypted = Gtk.Label(label="age-encrypted" if path.suffix.lower() == ".age" else "GPG-encrypted")
+            encrypted.add_css_class("caption")
+            encrypted.add_css_class("b2-note-encrypted")
+            tag_row.append(encrypted)
+        try:
+            date = datetime.datetime.fromtimestamp(path.stat().st_mtime).strftime("%b %d")
+            date_label = Gtk.Label(label=date)
+            date_label.add_css_class("caption")
+            date_label.add_css_class("dim-label")
+            tag_row.append(date_label)
+        except OSError:
+            pass
         box.append(tag_row)
         self.set_child(box)
 
@@ -146,31 +188,23 @@ class NotesWindow(Adw.ApplicationWindow):
             _bd.apply(self)
         except Exception:  # noqa: BLE001
             pass
-        try:    # double-click the top bar to maximise (fill the screen without fullscreen)
-            import sys as _sys
-            _sys.path.insert(0, "/usr/local/lib/bastille-shell")
-            import bdesign as _bdesign
-            _bdesign.enable_maximize(self)
-        except Exception:  # noqa: BLE001
-            pass
         self.set_title("Notes")
-        self.set_default_size(860, 580)
+        self.set_default_size(1024, 680)
         self._passphrase = None
         self._current_path = None
         self._unsaved = False
-        self._preview_mode = False
+        self._preview_mode = True
         self._meta = load_meta()
         self._unlocked_pins = set()
-
-        split = Adw.NavigationSplitView()
-        split.set_min_sidebar_width(200)
-        split.set_max_sidebar_width(260)
+        self._filter_mode = "all"
+        self._filter_tag = ""
 
         # ── Sidebar ──
-        sidebar_nav = Adw.NavigationPage()
-        sidebar_nav.set_title("Notes")
         sidebar_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        sidebar_box.set_size_request(200, -1)
+        sidebar_box.add_css_class("b2-nav")
         sidebar_header = Adw.HeaderBar()
+        sidebar_header.set_title_widget(Adw.WindowTitle.new("Notes", ""))
         new_btn = Gtk.Button()
         new_btn.set_icon_name("list-add-symbolic")
         new_btn.set_tooltip_text("New note")
@@ -178,26 +212,69 @@ class NotesWindow(Adw.ApplicationWindow):
         sidebar_header.pack_end(new_btn)
         sidebar_box.append(sidebar_header)
 
+        folders_label = Gtk.Label(label="FOLDERS", xalign=0)
+        folders_label.add_css_class("bsection")
+        sidebar_box.append(folders_label)
+        self._filters = Gtk.ListBox()
+        self._filters.set_selection_mode(Gtk.SelectionMode.SINGLE)
+        self._filters.add_css_class("navigation-sidebar")
+        self._filters.connect("row-selected", self._on_filter_selected)
+        self._filter_rows = {}
+        for mode, title, icon in (("all", "All Notes", "note"), ("pinned", "Pinned", "starred"),
+                                  ("protected", "PIN Protected", "changes-prevent"),
+                                  ("markdown", "Markdown", "text-x-markdown")):
+            filter_row = Adw.ActionRow()
+            filter_row._mode = mode
+            filter_row.set_title(title)
+            filter_row.set_activatable(True)
+            filter_row.add_prefix(Gtk.Image.new_from_icon_name(icon + "-symbolic"))
+            self._filters.append(filter_row)
+            self._filter_rows[mode] = filter_row
+        sidebar_box.append(self._filters)
+
+        tags_label = Gtk.Label(label="TAGS", xalign=0)
+        tags_label.add_css_class("bsection")
+        tags_label.set_margin_top(10)
+        sidebar_box.append(tags_label)
+        self._tag_box = Gtk.FlowBox()
+        self._tag_box.set_selection_mode(Gtk.SelectionMode.NONE)
+        self._tag_box.set_max_children_per_line(3)
+        self._tag_box.set_column_spacing(4); self._tag_box.set_row_spacing(4)
+        self._tag_box.set_margin_start(10); self._tag_box.set_margin_end(10)
+        sidebar_box.append(self._tag_box)
+        self._refresh_tag_filters()
+
         self._list = Gtk.ListBox()
         self._list.set_selection_mode(Gtk.SelectionMode.SINGLE)
         self._list.add_css_class("navigation-sidebar")
+        self._list.set_filter_func(self._filter_note)
+        self._list.add_css_class("b2-note-list")
         self._list.connect("row-selected", self._on_select)
-
         gesture = Gtk.GestureClick()
         gesture.set_button(3)
         gesture.connect("pressed", self._on_right_click)
         self._list.add_controller(gesture)
 
+        list_panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        list_panel.set_size_request(270, -1)
+        list_panel.add_css_class("b2-note-list-pane")
+        self._search = Gtk.SearchEntry()
+        self._search.set_placeholder_text("Search notes…")
+        self._search.set_margin_start(10); self._search.set_margin_end(10)
+        self._search.set_margin_top(10); self._search.set_margin_bottom(8)
+        self._search.connect("search-changed", lambda *_: self._list.invalidate_filter())
+        list_panel.append(self._search)
         scroll = Gtk.ScrolledWindow()
         scroll.set_child(self._list)
         scroll.set_vexpand(True)
-        sidebar_box.append(scroll)
-        sidebar_nav.set_child(sidebar_box)
+        list_panel.append(scroll)
+        # Set the first filter after the search entry exists: GTK may invoke
+        # the list filter immediately when the selected filter changes.
+        self._filters.select_row(self._filters.get_row_at_index(0))
 
         # ── Content ──
-        content_nav = Adw.NavigationPage()
-        content_nav.set_title("Note")
         content_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        content_box.add_css_class("b2-panel")
         content_header = Adw.HeaderBar()
 
         save_btn = Gtk.Button.new_with_label("Save")
@@ -224,10 +301,16 @@ class NotesWindow(Adw.ApplicationWindow):
         pin_btn.set_tooltip_text("Set/remove PIN protection")
         pin_btn.connect("clicked", self._toggle_pin)
 
+        self._favourite_btn = Gtk.Button()
+        self._favourite_btn.set_icon_name("non-starred-symbolic")
+        self._favourite_btn.set_tooltip_text("Pin note")
+        self._favourite_btn.connect("clicked", self._toggle_favourite)
+
         content_header.pack_end(save_btn)
         content_header.pack_end(del_btn)
         content_header.pack_end(self._preview_btn)
         content_header.pack_end(tag_btn)
+        content_header.pack_end(self._favourite_btn)
         content_header.pack_end(pin_btn)
         content_box.append(content_header)
 
@@ -274,20 +357,76 @@ class NotesWindow(Adw.ApplicationWindow):
         self._stack.set_visible_child_name("edit")
         content_box.append(self._stack)
 
-        content_nav.set_child(content_box)
-        split.set_sidebar(sidebar_nav)
-        split.set_content(content_nav)
-        self.set_content(split)
+        editor_split = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL)
+        editor_split.set_start_child(list_panel)
+        editor_split.set_end_child(content_box)
+        editor_split.set_position(270)
+        editor_split.set_resize_start_child(False)
+        editor_split.set_resize_end_child(True)
+        editor_split.set_shrink_start_child(False)
+        editor_split.set_shrink_end_child(False)
+        main_split = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL)
+        main_split.set_start_child(sidebar_box)
+        main_split.set_end_child(editor_split)
+        main_split.set_position(200)
+        main_split.set_resize_start_child(False)
+        main_split.set_resize_end_child(True)
+        main_split.set_shrink_start_child(False)
+        main_split.set_shrink_end_child(False)
+        self.set_content(main_split)
+        self._preview_btn.set_active(True)
 
         self._prompt_passphrase()
+
+    def _filter_note(self, row):
+        if not isinstance(row, NoteRow):
+            return True
+        query = self._search.get_text().strip().casefold()
+        tags = [str(tag) for tag in row.meta.get("tags", [])]
+        mode_ok = (self._filter_mode == "all"
+                   or (self._filter_mode == "pinned" and row.meta.get("pinned"))
+                   or (self._filter_mode == "protected" and row.meta.get("pin_protected"))
+                   or (self._filter_mode == "markdown" and row.path.suffix.lower() == ".md"))
+        tag_ok = not self._filter_tag or self._filter_tag in tags
+        text_ok = (not query or query in row.path.stem.casefold()
+                   or any(query in tag.casefold() for tag in tags))
+        return mode_ok and tag_ok and text_ok
+
+    def _on_filter_selected(self, _listbox, row):
+        if row is not None and hasattr(row, "_mode"):
+            self._filter_mode = row._mode
+            self._list.invalidate_filter()
+
+    def _set_tag_filter(self, tag):
+        self._filter_tag = tag
+        self._list.invalidate_filter()
+
+    def _refresh_tag_filters(self):
+        while self._tag_box.get_first_child():
+            self._tag_box.remove(self._tag_box.get_first_child())
+        tags = sorted({str(tag) for item in self._meta.values() for tag in item.get("tags", [])})
+        self._tag_buttons = {}
+        for tag in tags:
+            button = Gtk.ToggleButton(label=tag)
+            button.add_css_class("pill")
+            button.connect("toggled", self._on_tag_toggled, tag)
+            self._tag_buttons[tag] = button
+            self._tag_box.append(button)
+
+    def _on_tag_toggled(self, button, tag):
+        if button.get_active():
+            for other_tag, other in self._tag_buttons.items():
+                if other_tag != tag and other.get_active():
+                    other.set_active(False)
+            self._set_tag_filter(tag)
+        elif self._filter_tag == tag:
+            self._set_tag_filter("")
 
     def _prompt_passphrase(self):
         dlg = Adw.MessageDialog.new(self)
         dlg.set_heading("Notes passphrase")
         dlg.set_body("Enter your notes passphrase to unlock encrypted notes.")
-        entry = Gtk.PasswordEntry()
-        entry.set_show_peek_icon(True)
-        entry.set_placeholder_text("Passphrase")
+        entry = password_field("Passphrase")
         entry.set_margin_start(16); entry.set_margin_end(16)
         dlg.set_extra_child(entry)
         dlg.add_response("cancel", "Cancel")
@@ -304,20 +443,47 @@ class NotesWindow(Adw.ApplicationWindow):
 
     def _load_notes(self):
         NOTES_DIR.mkdir(parents=True, exist_ok=True)
+        selected_name = self._current_path.name if self._current_path else None
         while self._list.get_first_child():
             self._list.remove(self._list.get_first_child())
         paths = sorted(NOTES_DIR.glob("*.age")) + sorted(NOTES_DIR.glob("*.gpg")) + sorted(NOTES_DIR.glob("*.md"))
+        self._note_count = len(paths)
+        counts = {
+            "all": len(paths),
+            "pinned": sum(bool(self._meta.get(p.name, {}).get("pinned")) for p in paths),
+            "protected": sum(bool(self._meta.get(p.name, {}).get("pin_protected")) for p in paths),
+            "markdown": sum(p.suffix.lower() == ".md" for p in paths),
+        }
+        for mode, value in counts.items():
+            row = self._filter_rows.get(mode)
+            if row is not None:
+                row.set_subtitle(f"{value}")
         for path in paths:
             if path == META_FILE:
                 continue
             meta = self._meta.get(path.name, {})
             row = NoteRow(path, meta)
             self._list.append(row)
+        self._refresh_tag_filters()
+        rows = []
+        child = self._list.get_first_child()
+        while child:
+            if isinstance(child, NoteRow):
+                rows.append(child)
+            child = child.get_next_sibling()
+        selected = next((row for row in rows if row.path.name == selected_name), None)
+        if selected is None:
+            selected = next((row for row in rows if not row.meta.get("pin_protected")),
+                            rows[0] if rows else None)
+        if selected is not None:
+            self._list.select_row(selected)
 
     def _on_select(self, lb, row):
         if row is None or not isinstance(row, NoteRow):
             return
         meta = self._meta.get(row.path.name, {})
+        self._favourite_btn.set_icon_name("starred-symbolic" if meta.get("pinned") else "non-starred-symbolic")
+        self._favourite_btn.set_tooltip_text("Unpin note" if meta.get("pinned") else "Pin note")
         if meta.get("pin_protected") and row.path.name not in self._unlocked_pins:
             self._prompt_note_pin(row)
             return
@@ -327,9 +493,7 @@ class NotesWindow(Adw.ApplicationWindow):
         dlg = Adw.MessageDialog.new(self)
         dlg.set_heading("PIN required")
         dlg.set_body(f'Enter PIN to view "{row.path.stem}".')
-        entry = Gtk.PasswordEntry()
-        entry.set_show_peek_icon(True)
-        entry.set_placeholder_text("PIN")
+        entry = password_field("PIN")
         entry.set_margin_start(16); entry.set_margin_end(16)
         dlg.set_extra_child(entry)
         dlg.add_response("cancel", "Cancel")
@@ -364,6 +528,16 @@ class NotesWindow(Adw.ApplicationWindow):
         self._unsaved = False
         if self._preview_mode:
             self._update_preview(content)
+
+    def _toggle_favourite(self, *_):
+        if not self._current_path:
+            return
+        meta = self._meta.setdefault(self._current_path.name, {})
+        meta["pinned"] = not meta.get("pinned", False)
+        save_meta(self._meta)
+        self._favourite_btn.set_icon_name("starred-symbolic" if meta["pinned"] else "non-starred-symbolic")
+        self._favourite_btn.set_tooltip_text("Unpin note" if meta["pinned"] else "Pin note")
+        self._load_notes()
 
     def _toggle_preview(self, btn):
         self._preview_mode = btn.get_active()
@@ -434,9 +608,7 @@ class NotesWindow(Adw.ApplicationWindow):
         else:
             dlg = Adw.MessageDialog.new(self)
             dlg.set_heading("Set PIN for this note")
-            entry = Gtk.PasswordEntry()
-            entry.set_show_peek_icon(True)
-            entry.set_placeholder_text("PIN")
+            entry = password_field("PIN")
             entry.set_margin_start(16); entry.set_margin_end(16)
             dlg.set_extra_child(entry)
             dlg.add_response("cancel", "Cancel")

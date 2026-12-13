@@ -38,13 +38,32 @@ WMO_DESC = {
 
 DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
+# A compact field-station visual language keeps Weather visually distinct from
+# the translucent, oversized-temperature style used by many phone weather apps.
+WEATHER_CSS = b"""
+window.weather-window { background: #10191c; }
+window.weather-window .weather-kicker { color: #62c6b3; font-weight: 700; letter-spacing: 1.4px; }
+window.weather-window .weather-panel { background: #172326; border: 1px solid #2c4144; border-radius: 8px; padding: 14px; }
+window.weather-window .weather-temp { color: #f0c879; font-size: 52px; font-weight: 700; }
+window.weather-window .weather-reading { color: #e5ece8; font-weight: 700; }
+window.weather-window .weather-muted { color: #92aaa6; }
+window.weather-window .weather-line { background: #62c6b3; min-height: 3px; }
+"""
+
+def apply_weather_style(widget):
+    widget.add_css_class("weather-window")
+    provider = Gtk.CssProvider()
+    provider.load_from_data(WEATHER_CSS)
+    Gtk.StyleContext.add_provider_for_display(
+        widget.get_display(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+
 
 def load_state():
     try:
         with open(STATE_FILE) as f:
             return json.load(f)
     except Exception:
-        return {"cities": ["London", "Berlin", "Tokyo"], "last_city": "London"}
+        return {"cities": ["Palanga", "Vilnius", "Kaunas"], "last_city": "Palanga"}
 
 def save_state(state):
     STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
@@ -71,7 +90,7 @@ class CityRow(Adw.ActionRow):
 class StatCard(Gtk.Box):
     def __init__(self, label: str, value: str, icon: str):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        self.add_css_class("card")
+        self.add_css_class("weather-panel")
         self.set_margin_start(4); self.set_margin_end(4)
         self.set_margin_top(4); self.set_margin_bottom(4)
         self.set_size_request(120, 80)
@@ -81,7 +100,7 @@ class StatCard(Gtk.Box):
         lbl = Gtk.Label(label=label)
         lbl.add_css_class("caption"); lbl.add_css_class("dim-label")
         val = Gtk.Label(label=value)
-        val.add_css_class("title-3")
+        val.add_css_class("weather-reading")
         self.append(img); self.append(val); self.append(lbl)
         self._val_lbl = val
 
@@ -92,7 +111,7 @@ class StatCard(Gtk.Box):
 class ForecastDay(Gtk.Box):
     def __init__(self, day: str, high: str, low: str, wmo: int):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        self.add_css_class("card")
+        self.add_css_class("weather-panel")
         self.set_margin_start(3); self.set_margin_end(3)
         self.set_margin_top(4); self.set_margin_bottom(4)
         self.set_size_request(80, 100)
@@ -107,6 +126,26 @@ class ForecastDay(Gtk.Box):
         self.append(day_lbl); self.append(icon); self.append(hi); self.append(lo)
 
 
+class ForecastHour(Gtk.Box):
+    def __init__(self, hour: str, temp: str, wmo: int, rain: str):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        self.add_css_class("weather-panel")
+        self.set_margin_start(3); self.set_margin_end(3)
+        self.set_margin_top(4); self.set_margin_bottom(4)
+        self.set_size_request(82, 94)
+        for value, style in ((hour, "weather-muted"),):
+            lbl = Gtk.Label(label=value); lbl.add_css_class("caption"); lbl.add_css_class(style)
+            self.append(lbl)
+        icon = Gtk.Image.new_from_icon_name(WMO_ICONS.get(wmo, "weather-clear-symbolic"))
+        icon.set_pixel_size(20)
+        self.append(icon)
+        t = Gtk.Label(label=temp); t.add_css_class("weather-reading")
+        self.append(t)
+        r = Gtk.Label(label=(rain + "% rain") if rain and rain != "0" else "—")
+        r.add_css_class("caption"); r.add_css_class("weather-muted")
+        self.append(r)
+
+
 class WeatherWindow(Adw.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app)
@@ -117,15 +156,9 @@ class WeatherWindow(Adw.ApplicationWindow):
             _bd.apply(self)
         except Exception:  # noqa: BLE001
             pass
-        try:    # double-click the top bar to maximise (fill the screen without fullscreen)
-            import sys as _sys
-            _sys.path.insert(0, "/usr/local/lib/bastille-shell")
-            import bdesign as _bdesign
-            _bdesign.enable_maximize(self)
-        except Exception:  # noqa: BLE001
-            pass
         self.set_title("Weather")
-        self.set_default_size(860, 580)
+        apply_weather_style(self)
+        self.set_default_size(1024, 680)
         self._state = load_state()
         self._soup = Soup.Session()
         self._city_rows = {}
@@ -136,11 +169,11 @@ class WeatherWindow(Adw.ApplicationWindow):
 
         # ── Sidebar: city list ──
         sidebar_nav = Adw.NavigationPage()
-        sidebar_nav.set_title("Weather")
+        sidebar_nav.set_title("Watchlist")
         sidebar_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
 
         hdr = Adw.HeaderBar()
-        hdr.set_title_widget(Adw.WindowTitle.new("Weather", ""))
+        hdr.set_title_widget(Adw.WindowTitle.new("Weather station", "LOCAL WATCHLIST"))
         add_btn = Gtk.Button()
         add_btn.set_icon_name("list-add-symbolic")
         add_btn.set_tooltip_text("Add city")
@@ -165,7 +198,7 @@ class WeatherWindow(Adw.ApplicationWindow):
         content_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
 
         content_hdr = Adw.HeaderBar()
-        self._city_title = Adw.WindowTitle.new("Select a city", "")
+        self._city_title = Adw.WindowTitle.new("Select a city", "OBSERVATION STATION")
         content_hdr.set_title_widget(self._city_title)
         refresh_btn = Gtk.Button()
         refresh_btn.set_icon_name("view-refresh-symbolic")
@@ -181,18 +214,31 @@ class WeatherWindow(Adw.ApplicationWindow):
         inner.set_margin_top(16); inner.set_margin_bottom(20)
 
         # Hero: current temp + description
-        hero = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=24)
-        hero.set_halign(Gtk.Align.CENTER)
+        hero = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=22)
+        hero.add_css_class("weather-panel")
+        hero.set_halign(Gtk.Align.FILL)
+        hero.set_margin_start(4); hero.set_margin_end(4)
+        hero.set_margin_top(6); hero.set_margin_bottom(6)
+        hero.set_hexpand(True)
+        hero.set_valign(Gtk.Align.CENTER)
+        hero.set_size_request(-1, 150)
+        hero_head = Gtk.Label(label="CURRENT CONDITIONS  /  LIVE REPORT")
+        hero_head.add_css_class("weather-kicker")
+        hero_head.set_halign(Gtk.Align.START)
+        hero_head.set_xalign(0)
+        hero_head.set_margin_start(10)
+        hero_head.set_margin_top(8)
+        inner.append(hero_head)
         self._hero_icon = Gtk.Image.new_from_icon_name("weather-clear-symbolic")
         self._hero_icon.set_pixel_size(80)
         hero_text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         hero_text.set_valign(Gtk.Align.CENTER)
         self._temp_lbl = Gtk.Label(label="–°C")
-        self._temp_lbl.add_css_class("title-1")
+        self._temp_lbl.add_css_class("weather-temp")
         self._desc_lbl = Gtk.Label(label="Select a city to load weather")
-        self._desc_lbl.add_css_class("title-3")
+        self._desc_lbl.add_css_class("title-2")
         self._feels_lbl = Gtk.Label(label="")
-        self._feels_lbl.add_css_class("dim-label")
+        self._feels_lbl.add_css_class("weather-muted")
         hero_text.append(self._temp_lbl)
         hero_text.append(self._desc_lbl)
         hero_text.append(self._feels_lbl)
@@ -218,8 +264,30 @@ class WeatherWindow(Adw.ApplicationWindow):
         cards_scroll.set_child(cards_row)
         inner.append(cards_scroll)
 
+        sun_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=18)
+        sun_row.add_css_class("weather-panel")
+        self._sunrise = Gtk.Label(label="Sunrise  —", xalign=0)
+        self._sunset = Gtk.Label(label="Sunset  —", xalign=0)
+        self._sunrise.add_css_class("weather-muted"); self._sunset.add_css_class("weather-muted")
+        sun_row.append(self._sunrise); sun_row.append(self._sunset)
+        sun_row.set_margin_start(4); sun_row.set_margin_end(4)
+        inner.append(sun_row)
+
+        hourly_lbl = Gtk.Label(label="HOURLY CONDITIONS")
+        hourly_lbl.add_css_class("weather-kicker")
+        hourly_lbl.set_halign(Gtk.Align.START)
+        inner.append(hourly_lbl)
+        self._hourly_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
+        self._hourly_row.set_halign(Gtk.Align.START)
+        hourly_scroll = Gtk.ScrolledWindow()
+        hourly_scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.NEVER)
+        hourly_scroll.set_child(self._hourly_row)
+        hourly_scroll.set_min_content_height(110)
+        inner.append(hourly_scroll)
+
         # 7-day forecast
-        forecast_lbl = Gtk.Label(label="7-Day Forecast")
+        forecast_lbl = Gtk.Label(label="SEVEN DAY OUTLOOK")
+        forecast_lbl.add_css_class("weather-kicker")
         forecast_lbl.add_css_class("heading")
         forecast_lbl.set_halign(Gtk.Align.START)
         inner.append(forecast_lbl)
@@ -307,6 +375,22 @@ class WeatherWindow(Adw.ApplicationWindow):
             self._cards["visibility"].set_value(f"{visibility} km")
             self._cards["precip"].set_value(f"{precip} mm")
 
+            astronomy = data.get("weather", [{}])[0].get("astronomy", [{}])[0]
+            self._sunrise.set_label(f"Sunrise  {astronomy.get('sunrise', '—')}")
+            self._sunset.set_label(f"Sunset  {astronomy.get('sunset', '—')}")
+
+            while self._hourly_row.get_first_child():
+                self._hourly_row.remove(self._hourly_row.get_first_child())
+            hourly = data.get("weather", [{}])[0].get("hourly", [])
+            for h in hourly[::2][:8]:
+                raw_time = str(h.get("time", "0")).zfill(4)
+                hour = int(raw_time) // 100
+                suffix = "AM" if hour < 12 else "PM"
+                display_hour = hour % 12 or 12
+                self._hourly_row.append(ForecastHour(
+                    f"{display_hour} {suffix}", f"{h.get('tempC', '–')}°",
+                    int(h.get("weatherCode", 0)), str(h.get("chanceofrain", "0"))))
+
             city = getattr(self, "_current_city", "")
             if city in self._city_rows:
                 self._city_rows[city].update(f"{temp}°C", wmo)
@@ -319,7 +403,8 @@ class WeatherWindow(Adw.ApplicationWindow):
                 hi = day_data.get("maxtempC", "–")
                 lo = day_data.get("mintempC", "–")
                 d_wmo = int(day_data.get("hourly", [{}])[3].get("weatherCode", 0))
-                day_name = DAYS[i] if i < len(DAYS) else f"Day {i+1}"
+                from datetime import date, timedelta
+                day_name = (date.today() + timedelta(days=i)).strftime("%a").upper()
                 self._forecast_row.append(ForecastDay(day_name, f"{hi}°", f"{lo}°", d_wmo))
 
         except Exception as e:

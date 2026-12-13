@@ -169,15 +169,8 @@ class MailWindow(Adw.ApplicationWindow):
             _bd.apply(self)
         except Exception:  # noqa: BLE001
             pass
-        try:    # double-click the top bar to maximise (fill the screen without fullscreen)
-            import sys as _sys
-            _sys.path.insert(0, "/usr/local/lib/bastille-shell")
-            import bdesign as _bdesign
-            _bdesign.enable_maximize(self)
-        except Exception:  # noqa: BLE001
-            pass
         self.set_title("Mail")
-        self.set_default_size(960, 600)
+        self.set_default_size(1024, 680)
         self._accounts = load_json(ACCOUNTS_FILE, [])
         self._messages = load_json(MESSAGES_FILE, {"inbox": []})
         self._current_folder = "inbox"
@@ -207,6 +200,7 @@ class MailWindow(Adw.ApplicationWindow):
             ("Inbox", "mail-inbox-symbolic"),
             ("Sent", "mail-sent-symbolic"),
             ("Drafts", "mail-draft-symbolic"),
+            ("Archive", "mail-archive-symbolic"),
             ("Trash", "user-trash-symbolic"),
         ]
         self._folder_rows = {}
@@ -244,14 +238,28 @@ class MailWindow(Adw.ApplicationWindow):
         msg_hdr = Adw.HeaderBar()
         self._folder_title = Adw.WindowTitle.new("Inbox", "")
         msg_hdr.set_title_widget(self._folder_title)
+        self._archive_btn = Gtk.Button()
+        self._archive_btn.set_icon_name("mail-archive-symbolic")
+        self._archive_btn.set_tooltip_text("Archive selected message")
+        self._archive_btn.set_sensitive(False)
+        self._archive_btn.connect("clicked", self._archive_message)
+        msg_hdr.pack_end(self._archive_btn)
         refresh_btn = Gtk.Button()
         refresh_btn.set_icon_name("view-refresh-symbolic")
         refresh_btn.connect("clicked", self._refresh)
         msg_hdr.pack_end(refresh_btn)
         msg_list_box.append(msg_hdr)
 
+        self._search = Gtk.SearchEntry()
+        self._search.set_placeholder_text("Search messages…")
+        self._search.set_margin_start(10); self._search.set_margin_end(10)
+        self._search.set_margin_top(6); self._search.set_margin_bottom(4)
+        self._search.connect("search-changed", lambda *_: self._msg_list.invalidate_filter())
+        msg_list_box.append(self._search)
+
         self._msg_list = Gtk.ListBox()
         self._msg_list.add_css_class("boxed-list")
+        self._msg_list.set_filter_func(self._filter_message)
         self._msg_list.set_margin_start(8); self._msg_list.set_margin_end(8)
         self._msg_list.set_margin_top(8)
         self._msg_list.connect("row-selected", self._on_message_selected)
@@ -304,8 +312,34 @@ class MailWindow(Adw.ApplicationWindow):
         paned_inner.set_position(280)
 
         self.set_content(paned_outer)
-        self._load_folder("inbox")
         self._current_msg = None
+        self._load_folder("inbox")
+
+    def _filter_message(self, row):
+        if not isinstance(row, MessageRow):
+            return True
+        query = self._search.get_text().strip().casefold()
+        msg = row.msg
+        searchable = " ".join(str(msg.get(key, "")) for key in ("from", "subject", "body", "date"))
+        return not query or query in searchable.casefold()
+
+    def _archive_message(self, *_):
+        message = self._current_msg
+        if not message:
+            return
+        source = self._current_folder
+        destination = "inbox" if source == "archive" else "archive"
+        messages = self._messages.setdefault(source, [])
+        try:
+            messages.remove(message)
+        except ValueError:
+            return
+        self._messages.setdefault(destination, []).append(message)
+        save_json(MESSAGES_FILE, self._messages)
+        self._current_msg = None
+        self._archive_btn.set_sensitive(False)
+        self._body_tv.get_buffer().set_text("")
+        self._load_folder(source)
 
     def _on_folder_selected(self, lb, row):
         if row is None:
@@ -318,6 +352,10 @@ class MailWindow(Adw.ApplicationWindow):
     def _load_folder(self, folder):
         self._current_folder = folder
         self._folder_title.set_title(folder.capitalize())
+        self._archive_btn.set_tooltip_text("Move back to Inbox" if folder == "archive" else "Archive selected message")
+        self._current_msg = None
+        self._archive_btn.set_sensitive(False)
+        self._body_tv.get_buffer().set_text("")
         while self._msg_list.get_first_child():
             self._msg_list.remove(self._msg_list.get_first_child())
         msgs = self._messages.get(folder, [])
@@ -328,12 +366,18 @@ class MailWindow(Adw.ApplicationWindow):
             return
         for msg in msgs:
             self._msg_list.append(MessageRow(msg))
+        first = self._msg_list.get_first_child()
+        while first and not isinstance(first, MessageRow):
+            first = first.get_next_sibling()
+        if first is not None:
+            self._msg_list.select_row(first)
 
     def _on_message_selected(self, lb, row):
         if row is None or not isinstance(row, MessageRow):
             return
         msg = row.msg
         self._current_msg = msg
+        self._archive_btn.set_sensitive(True)
         msg["read"] = True
         save_json(MESSAGES_FILE, self._messages)
         self._from_lbl.set_subtitle(msg.get("from", ""))

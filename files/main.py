@@ -55,43 +55,59 @@ def fmt_size(n: int) -> str:
     return f"{n:.1f} TB"
 
 
-class FileRow(Adw.ActionRow):
+class FileRow(Gtk.FlowBoxChild):
     def __init__(self, path: Path):
         super().__init__()
         self.path = path
-        self.set_title(path.name)
-        self.set_activatable(True)
-
+        tile = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        tile.set_halign(Gtk.Align.CENTER)
+        tile.set_valign(Gtk.Align.CENTER)
+        tile.set_size_request(104, 100)
+        tile.set_margin_top(10); tile.set_margin_bottom(10)
+        tile.add_css_class("b2-file-tile")
         icon = Gtk.Image.new_from_icon_name(icon_for(path))
-        self.add_prefix(icon)
+        icon.set_pixel_size(42)
+        tile.append(icon)
+        name = Gtk.Label(label=path.name, xalign=0.5, wrap=True, ellipsize=3)
+        name.set_max_width_chars(14)
+        name.add_css_class("b2-file-name")
+        tile.append(name)
 
         if path.is_file():
             try:
                 size = path.stat().st_size
-                self.set_subtitle(fmt_size(size))
+                detail = fmt_size(size)
             except Exception:
-                pass
+                detail = "File"
         elif path.is_dir():
-            self.set_subtitle("Folder")
+            detail = "Folder"
+        else:
+            detail = "File"
+        meta = Gtk.Label(label=detail)
+        meta.add_css_class("caption")
+        meta.add_css_class("dim-label")
+        tile.append(meta)
 
         if path.suffix.lower() in (".age", ".gpg", ".asc"):
             lock = Gtk.Image.new_from_icon_name("changes-prevent-symbolic")
-            self.add_suffix(lock)
+            lock.set_tooltip_text("Encrypted file")
+            tile.append(lock)
+        self.set_child(tile)
 
 
 class FilesWindow(Adw.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app)
-        try:    # double-click the top bar to maximise (fill the screen without fullscreen)
+        try:    # Match the supplied 3-pane Files reference and app styling.
             import sys as _sys
             _sys.path.insert(0, "/usr/local/lib/bastille-shell")
             import bdesign as _bdesign
-            _bdesign.enable_maximize(self)
+            _bdesign.apply(self)
         except Exception:  # noqa: BLE001
             pass
         self.add_css_class("bapp")
         self.set_title("Files")
-        self.set_default_size(820, 540)
+        self.set_default_size(1024, 680)
         self._cwd = HOME
         self._history = [HOME]
         self._hist_pos = 0
@@ -148,12 +164,19 @@ class FilesWindow(Adw.ApplicationWindow):
         main_box.append(self._breadcrumb)
 
         # File list
-        self._file_list = Gtk.ListBox()
+        self._file_list = Gtk.FlowBox()
         self._file_list.set_selection_mode(Gtk.SelectionMode.MULTIPLE)
-        self._file_list.add_css_class("boxed-list")
+        self._file_list.set_min_children_per_line(3)
+        self._file_list.set_max_children_per_line(7)
+        self._file_list.set_column_spacing(8)
+        self._file_list.set_row_spacing(8)
+        self._file_list.set_homogeneous(True)
+        self._file_list.add_css_class("b2-files-grid")
+        self._file_list.set_filter_func(self._filter_file_row)
         self._file_list.set_margin_start(12); self._file_list.set_margin_end(12)
         self._file_list.set_margin_bottom(8)
-        self._file_list.connect("row-activated", self._on_row_activated)
+        self._file_list.connect("child-activated", self._on_row_activated)
+        self._file_list.connect("selected-children-changed", self._on_selection_changed)
 
         # Right-click menu
         gesture = Gtk.GestureClick()
@@ -164,7 +187,72 @@ class FilesWindow(Adw.ApplicationWindow):
         scroll = Gtk.ScrolledWindow()
         scroll.set_child(self._file_list)
         scroll.set_vexpand(True)
-        main_box.append(scroll)
+        scroll.set_hexpand(True)
+
+        center = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        center_head = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        center_head.set_margin_start(12); center_head.set_margin_end(12)
+        center_head.set_margin_top(8); center_head.set_margin_bottom(4)
+        self._search_entry = Gtk.SearchEntry(hexpand=True)
+        self._search_entry.set_placeholder_text("Search this folder")
+        self._search_entry.connect("search-changed", lambda *_: self._apply_file_filter())
+        center_head.append(self._search_entry)
+        self._encrypted_toggle = Gtk.ToggleButton(label="Encrypted")
+        self._encrypted_toggle.connect("toggled", lambda b: self._apply_file_filter())
+        center_head.append(self._encrypted_toggle)
+        center.append(center_head)
+        center.append(scroll)
+
+        # Places and file inspector mirror the three-column reference layout.
+        body = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
+        places = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
+        places.set_size_request(160, -1)
+        places.add_css_class("bsidebar")
+        places.add_css_class("sidebar-pane")
+        places_title = Gtk.Label(label="PLACES", xalign=0)
+        places_title.add_css_class("bsection")
+        places.append(places_title)
+        for name, folder, icon in (
+            ("Home", HOME, "user-home-symbolic"),
+            ("Documents", HOME / "Documents", "folder-documents-symbolic"),
+            ("Downloads", HOME / "Downloads", "folder-download-symbolic"),
+            ("Music", HOME / "Music", "folder-music-symbolic"),
+            ("Pictures", HOME / "Pictures", "folder-pictures-symbolic"),
+            ("Videos", HOME / "Videos", "folder-videos-symbolic"),
+        ):
+            place = Gtk.Button()
+            place.add_css_class("flat")
+            place.set_halign(Gtk.Align.FILL)
+            line = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            line.set_margin_start(8); line.set_margin_end(8)
+            line.append(Gtk.Image.new_from_icon_name(icon))
+            line.append(Gtk.Label(label=name, xalign=0, hexpand=True))
+            place.set_child(line)
+            place.connect("clicked", lambda _b, p=folder: self._navigate(p))
+            places.append(place)
+        body.append(places)
+        body.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL))
+        body.append(center)
+
+        self._inspector = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        self._inspector.set_size_request(210, -1)
+        self._inspector.set_margin_start(14); self._inspector.set_margin_end(14)
+        self._inspector.set_margin_top(16)
+        self._inspector_title = Gtk.Label(label="No selection", xalign=0, wrap=True)
+        self._inspector_title.add_css_class("heading")
+        self._inspector_icon = Gtk.Image.new_from_icon_name("text-x-generic-symbolic")
+        self._inspector_icon.set_pixel_size(48)
+        self._inspector_icon.set_halign(Gtk.Align.START)
+        self._inspector_meta = Gtk.Label(label="Select a file to see its details.", xalign=0, wrap=True)
+        self._inspector_meta.add_css_class("dim-label")
+        self._inspector_path = Gtk.Label(label="", xalign=0, wrap=True, selectable=True)
+        self._inspector_path.add_css_class("caption")
+        for widget in (self._inspector_icon, self._inspector_title, self._inspector_meta,
+                       Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL), self._inspector_path):
+            self._inspector.append(widget)
+        body.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL))
+        body.append(self._inspector)
+        main_box.append(body)
 
         # Status bar
         self._status = Gtk.Label()
@@ -214,9 +302,7 @@ class FilesWindow(Adw.ApplicationWindow):
         try:
             entries = sorted(self._cwd.iterdir(), key=lambda p: (not p.is_dir(), p.name.lower()))
         except PermissionError:
-            row = Adw.ActionRow()
-            row.set_title("Permission denied")
-            self._file_list.append(row)
+            self._file_list.append(Gtk.Label(label="Permission denied", margin_top=20, margin_bottom=20))
             return
 
         for entry in entries:
@@ -224,7 +310,49 @@ class FilesWindow(Adw.ApplicationWindow):
                 continue
             self._file_list.append(FileRow(entry))
 
-        self._status.set_label(f"{len(entries)} items")
+        self._apply_file_filter()
+
+    def _filter_file_row(self, row):
+        if not isinstance(row, FileRow):
+            return True
+        query = self._search_entry.get_text().strip().casefold()
+        name_matches = not query or query in row.path.name.casefold()
+        encrypted = row.path.suffix.lower() in (".age", ".gpg", ".asc")
+        return name_matches and (not self._encrypted_toggle.get_active() or encrypted)
+
+    def _apply_file_filter(self):
+        if not hasattr(self, "_file_list"):
+            return
+        self._file_list.invalidate_filter()
+        visible = 0
+        row = self._file_list.get_first_child()
+        while row:
+            if isinstance(row, FileRow) and self._filter_file_row(row):
+                visible += 1
+            row = row.get_next_sibling()
+        self._status.set_label(f"{visible} items")
+
+    def _on_selection_changed(self, flowbox):
+        rows = [child for child in flowbox.get_selected_children() if isinstance(child, FileRow)]
+        row = rows[0] if rows else None
+        if row is None:
+            self._inspector_title.set_label("No selection")
+            self._inspector_icon.set_from_icon_name("text-x-generic-symbolic")
+            self._inspector_meta.set_label("Select a file to see its details.")
+            self._inspector_path.set_label("")
+            return
+        path = row.path
+        self._inspector_title.set_label(path.name)
+        self._inspector_icon.set_from_icon_name(icon_for(path))
+        try:
+            info = path.stat()
+            kind = "Folder" if path.is_dir() else path.suffix.lstrip(".").upper() or "File"
+            detail = kind if path.is_dir() else f"{kind} · {fmt_size(info.st_size)}"
+            detail += "\nModified " + __import__("datetime").datetime.fromtimestamp(info.st_mtime).strftime("%b %d, %Y %H:%M")
+        except OSError:
+            detail = "Item details unavailable"
+        self._inspector_meta.set_label(detail)
+        self._inspector_path.set_label(str(path))
 
     def _on_row_activated(self, lb, row):
         if isinstance(row, FileRow):
@@ -265,18 +393,13 @@ class FilesWindow(Adw.ApplicationWindow):
             self._navigate(p)
 
     def _selected_paths(self):
-        rows = []
-        row = self._file_list.get_first_child()
-        while row:
-            if isinstance(row, FileRow) and row.is_selected():
-                rows.append(row.path)
-            row = row.get_next_sibling()
-        return rows
+        return [row.path for row in self._file_list.get_selected_children()
+                if isinstance(row, FileRow)]
 
     def _on_right_click(self, gesture, n, x, y):
-        row = self._file_list.get_row_at_y(int(y))
+        row = self._file_list.get_child_at_pos(int(x), int(y))
         if row and isinstance(row, FileRow):
-            self._file_list.select_row(row)
+            self._file_list.select_child(row)
 
     def _new_folder(self, *_):
         dlg = Adw.MessageDialog.new(self)

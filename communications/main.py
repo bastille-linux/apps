@@ -245,6 +245,7 @@ class ConvRow(Adw.ActionRow):
         self.conv_id = conv_id
         self.set_title(conv_data.get("name", conv_id))
         backend = conv_data.get("backend", "Signal")
+        self.backend = backend
         self.set_subtitle(backend)
         self.set_activatable(True)
         icon = Gtk.Image.new_from_icon_name(BACKEND_ICONS.get(backend, "user-available-symbolic"))
@@ -288,6 +289,7 @@ class MailPage(Gtk.Box):
             ("Inbox", "mail-inbox-symbolic"),
             ("Sent", "mail-sent-symbolic"),
             ("Drafts", "mail-draft-symbolic"),
+            ("Archive", "mail-archive-symbolic"),
             ("Trash", "user-trash-symbolic"),
         ]
         self._folder_rows = {}
@@ -331,8 +333,16 @@ class MailPage(Gtk.Box):
         msg_hdr.pack_end(refresh_btn)
         msg_list_box.append(msg_hdr)
 
+        self._mail_search = Gtk.SearchEntry()
+        self._mail_search.set_placeholder_text("Search messages")
+        self._mail_search.set_margin_start(10); self._mail_search.set_margin_end(10)
+        self._mail_search.set_margin_top(6); self._mail_search.set_margin_bottom(4)
+        self._mail_search.connect("search-changed", lambda *_: self._msg_list.invalidate_filter())
+        msg_list_box.append(self._mail_search)
+
         self._msg_list = Gtk.ListBox()
         self._msg_list.add_css_class("boxed-list")
+        self._msg_list.set_filter_func(self._filter_mail_message)
         self._msg_list.set_margin_start(8); self._msg_list.set_margin_end(8)
         self._msg_list.set_margin_top(8)
         self._msg_list.connect("row-selected", self._on_message_selected)
@@ -348,12 +358,17 @@ class MailPage(Gtk.Box):
         reply_btn.set_icon_name("mail-reply-sender-symbolic")
         reply_btn.set_tooltip_text("Reply")
         reply_btn.connect("clicked", self._reply)
+        archive_btn = Gtk.Button()
+        archive_btn.set_icon_name("mail-archive-symbolic")
+        archive_btn.set_tooltip_text("Move to Archive")
+        archive_btn.connect("clicked", self._archive_message)
         self._cal_btn = Gtk.Button()
         self._cal_btn.set_icon_name("x-office-calendar-symbolic")
         self._cal_btn.set_tooltip_text("Add detected event to calendar")
         self._cal_btn.set_visible(False)
         self._cal_btn.connect("clicked", self._add_to_calendar)
         view_hdr.pack_end(reply_btn)
+        view_hdr.pack_end(archive_btn)
         view_hdr.pack_end(self._cal_btn)
         view_box.append(view_hdr)
 
@@ -363,8 +378,11 @@ class MailPage(Gtk.Box):
         self._from_lbl = Adw.ActionRow(); self._from_lbl.set_title("From")
         self._date_lbl = Adw.ActionRow(); self._date_lbl.set_title("Date")
         self._subj_lbl = Adw.ActionRow(); self._subj_lbl.set_title("Subject")
+        self._security_lbl = Adw.ActionRow(); self._security_lbl.set_title("PGP status")
+        self._event_lbl = Adw.ActionRow(); self._event_lbl.set_title("Calendar")
         self._msg_meta.add(self._from_lbl); self._msg_meta.add(self._date_lbl)
-        self._msg_meta.add(self._subj_lbl)
+        self._msg_meta.add(self._subj_lbl); self._msg_meta.add(self._security_lbl)
+        self._msg_meta.add(self._event_lbl)
         view_box.append(self._msg_meta)
 
         self._body_tv = Gtk.TextView()
@@ -410,6 +428,15 @@ class MailPage(Gtk.Box):
         for msg in msgs:
             self._msg_list.append(MessageRow(msg))
 
+    def _filter_mail_message(self, row):
+        if not isinstance(row, MessageRow):
+            return True
+        query = self._mail_search.get_text().strip().casefold()
+        if not query:
+            return True
+        return any(query in str(row.msg.get(key, "")).casefold()
+                   for key in ("subject", "from", "body", "date"))
+
     def _on_message_selected(self, lb, row):
         if row is None or not isinstance(row, MessageRow):
             return
@@ -420,16 +447,32 @@ class MailPage(Gtk.Box):
         self._from_lbl.set_subtitle(msg.get("from", ""))
         self._date_lbl.set_subtitle(msg.get("date", ""))
         self._subj_lbl.set_subtitle(msg.get("subject", ""))
+        self._security_lbl.set_subtitle("Signed message marker" if msg.get("gpg_signed") else "No signature marker")
         body = msg.get("body", "")
         self._body_tv.get_buffer().set_text(body)
         events = detect_events(body)
         self._cal_btn.set_visible(bool(events))
+        self._event_lbl.set_subtitle(events[0] if events else "No event detected")
         if events:
             self._detected_events = events
 
     def _compose(self, *_):
         w = ComposeWindow(self._host, self._accounts)
         w.present()
+
+    def _archive_message(self, *_):
+        msg = self._current_msg
+        if not msg or self._current_folder == "archive":
+            return
+        current = self._messages.setdefault(self._current_folder, [])
+        try:
+            current.remove(msg)
+        except ValueError:
+            return
+        self._messages.setdefault("archive", []).append(msg)
+        save_json(MESSAGES_FILE, self._messages)
+        self._current_msg = None
+        self._load_folder(self._current_folder)
 
     def _reply(self, *_):
         if not self._current_msg:
@@ -552,9 +595,29 @@ class MessagesPage(Gtk.Box):
         hdr.pack_end(new_btn)
         sidebar_box.append(hdr)
 
+        self._conversation_search = Gtk.SearchEntry()
+        self._conversation_search.set_placeholder_text("Search conversations…")
+        self._conversation_search.set_margin_start(10); self._conversation_search.set_margin_end(10)
+        self._conversation_search.set_margin_top(6); self._conversation_search.set_margin_bottom(4)
+        self._conversation_search.connect("search-changed", lambda *_: self._list.invalidate_filter())
+        sidebar_box.append(self._conversation_search)
+
+        filters = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=3)
+        filters.set_margin_start(6); filters.set_margin_end(6); filters.set_margin_bottom(4)
+        self._backend_filter = "All"
+        self._filter_buttons = {}
+        for backend in ("All", "Signal", "Session", "PGP"):
+            button = Gtk.ToggleButton(label=backend)
+            button.add_css_class("pill")
+            button.connect("toggled", self._on_backend_filter, backend)
+            self._filter_buttons[backend] = button
+            filters.append(button)
+        sidebar_box.append(filters)
+
         self._list = Gtk.ListBox()
         self._list.set_selection_mode(Gtk.SelectionMode.SINGLE)
         self._list.add_css_class("navigation-sidebar")
+        self._list.set_filter_func(self._filter_conversation)
         self._list.connect("row-selected", self._on_conv_selected)
 
         gesture = Gtk.GestureClick()
@@ -615,6 +678,7 @@ class MessagesPage(Gtk.Box):
         self._host.add_action(self._parameter_action("set_pin", self._set_pin_dialog))
         self._host.add_action(self._parameter_action("remove_pin", self._remove_pin))
         self._host.add_action(self._parameter_action("delete_conv", self._delete_conv))
+        self._filter_buttons["All"].set_active(True)
         self._populate_list()
 
     def _parameter_action(self, name, callback):
@@ -628,6 +692,31 @@ class MessagesPage(Gtk.Box):
         for cid, cdata in self._convs.items():
             row = ConvRow(cid, cdata)
             self._list.append(row)
+
+    def _on_backend_filter(self, button, backend):
+        if not button.get_active():
+            if self._backend_filter == backend:
+                button.set_active(True)
+            return
+        self._backend_filter = backend
+        for other in self._filter_buttons.values():
+            if other is not button:
+                other.set_active(False)
+        self._list.invalidate_filter()
+
+    def _filter_conversation(self, row):
+        if not isinstance(row, ConvRow):
+            return True
+        backend = "PGP" if row.backend == "GPG" else row.backend
+        if self._backend_filter != "All" and backend != self._backend_filter:
+            return False
+        query = self._conversation_search.get_text().strip().casefold()
+        if not query:
+            return True
+        data = self._convs.get(row.conv_id, {})
+        messages = data.get("messages", [])
+        last = messages[-1].get("text", "") if messages else ""
+        return query in str(data.get("name", row.conv_id)).casefold() or query in str(last).casefold()
 
     def _on_conv_selected(self, lb, row):
         if row is None or not isinstance(row, ConvRow):

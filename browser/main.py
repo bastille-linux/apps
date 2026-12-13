@@ -8,13 +8,17 @@
   client this app starts itself (as the logged-in user, no root needed).
   Any *.onion address opens in a Tor tab automatically.
 """
+# Set before loading WebKit and override inherited settings. Old Intel GPUs can
+# crash or paint blank pages when dmabuf/composited rendering is enabled.
+import os
+os.environ["WEBKIT_DISABLE_DMABUF_RENDERER"] = "1"
+os.environ["WEBKIT_DISABLE_COMPOSITING_MODE"] = "1"
 import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 gi.require_version("WebKit", "6.0")
 import ctypes
 import json
-import os
 import re
 import signal
 import socket
@@ -45,6 +49,7 @@ HOME = "bastille://start"
 
 CSS = """
 .bb-side { background: #151515; padding: 8px 10px 10px 10px; }
+.bb-toolbar { background: #151515; border-bottom: 1px solid rgba(255,255,255,0.10); padding: 6px 10px; min-height: 42px; }
 .bb-url { background: #1f1f1e; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px;
           min-height: 34px; padding: 0 10px; color: #f0efec; box-shadow: none; }
 .bb-url:focus-within { border-color: #2a78d6; }
@@ -231,6 +236,7 @@ class Tab:
         self.row = None
         self.title_lbl = None
         self.fav = None
+        self.crash_retried = False
 
 
 class BrowserWindow(Adw.ApplicationWindow):
@@ -239,7 +245,7 @@ class BrowserWindow(Adw.ApplicationWindow):
         self.add_css_class("bapp")
         self.add_css_class("b2")
         self.set_title("Browser")
-        self.set_default_size(1100, 700)
+        self.set_default_size(980, 660)
         self.bookmarks = load_bookmarks()
         self.tabs = []
         self.tor = TorClient(self._tor_progress)
@@ -250,12 +256,19 @@ class BrowserWindow(Adw.ApplicationWindow):
         except Exception:  # noqa: BLE001
             pass
 
-        root = Gtk.Box()
-        root.append(self._build_sidebar())
+        root = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL)
+        root.set_resize_start_child(False)
+        root.set_resize_end_child(True)
+        root.set_vexpand(True)
+        root.set_start_child(self._build_sidebar())
+        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        content.set_vexpand(True)
+        content.append(self._build_toolbar())
         page = Gtk.Overlay()
         page.add_css_class("bb-page")
         page.set_overflow(Gtk.Overflow.HIDDEN)
         page.set_hexpand(True)
+        page.set_vexpand(True)
         self.stack = Gtk.Stack(hexpand=True, vexpand=True)
         page.set_child(self.stack)
         self.prog = Gtk.ProgressBar()
@@ -263,7 +276,9 @@ class BrowserWindow(Adw.ApplicationWindow):
         self.prog.set_valign(Gtk.Align.START)
         self.prog.set_visible(False)
         page.add_overlay(self.prog)
-        root.append(page)
+        content.append(page)
+        root.set_end_child(content)
+        root.set_position(250)
         self.set_content(root)
 
         keys = Gtk.EventControllerKey()
@@ -329,24 +344,6 @@ class BrowserWindow(Adw.ApplicationWindow):
         trow.set_margin_bottom(2)
         side.append(top)
 
-        nav = Gtk.Box(spacing=2)
-        self.b_back = self._ib("back", "Back (Alt+←)", lambda: self.cur().view.go_back())
-        self.b_fwd = self._ib("chev", "Forward (Alt+→)", lambda: self.cur().view.go_forward())
-        self.b_reload = self._ib("refresh", "Reload (Ctrl+R)", self._reload)
-        for b in (self.b_back, self.b_fwd, self.b_reload):
-            nav.append(b)
-        nav.append(Gtk.Box(hexpand=True))
-        self.b_star = self._ib("check", "Bookmark this page", self._toggle_bookmark)
-        nav.append(self.b_star)
-        nav.append(self._ib("folder", "Bookmarks", self._show_bookmarks))
-        side.append(nav)
-
-        self.url = Gtk.Entry()
-        self.url.add_css_class("bb-url")
-        self.url.set_placeholder_text("Search or enter address")
-        self.url.connect("activate", lambda e: self.go(e.get_text()))
-        side.append(self.url)
-
         sw = Gtk.ScrolledWindow(vexpand=True)
         sw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         self.tab_list = Gtk.ListBox()
@@ -380,6 +377,24 @@ class BrowserWindow(Adw.ApplicationWindow):
         side.append(self.status)
         return side
 
+    def _build_toolbar(self):
+        toolbar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        toolbar.add_css_class("bb-toolbar")
+        self.b_back = self._ib("back", "Back (Alt+←)", lambda: self.cur().view.go_back())
+        self.b_fwd = self._ib("chev", "Forward (Alt+→)", lambda: self.cur().view.go_forward())
+        self.b_reload = self._ib("refresh", "Reload (Ctrl+R)", self._reload)
+        for b in (self.b_back, self.b_fwd, self.b_reload):
+            toolbar.append(b)
+        self.url = Gtk.Entry(hexpand=True)
+        self.url.add_css_class("bb-url")
+        self.url.set_placeholder_text("Search or enter address")
+        self.url.connect("activate", lambda e: self.go(e.get_text()))
+        toolbar.append(self.url)
+        self.b_star = self._ib("check", "Bookmark this page", self._toggle_bookmark)
+        toolbar.append(self.b_star)
+        toolbar.append(self._ib("folder", "Bookmarks", self._show_bookmarks))
+        return toolbar
+
     def _say(self, text):
         self.status.set_text(text)
 
@@ -402,6 +417,7 @@ class BrowserWindow(Adw.ApplicationWindow):
         for prop, val in (("enable-developer-extras", False), ("enable-back-forward-navigation-gestures", True),
                           ("enable-webrtc", False if tor else True),
                           ("enable-media-stream", False if tor else True),
+                          ("enable-webgl", False),
                           ("hardware-acceleration-policy", WebKit.HardwareAccelerationPolicy.NEVER)):
             try:
                 s.set_property(prop, val)
@@ -447,6 +463,7 @@ class BrowserWindow(Adw.ApplicationWindow):
         view.connect("create", self._on_create, tab)
         view.connect("close", lambda v, t=tab: self.close_tab(t))
         view.connect("web-process-terminated", lambda v, reason, t=tab: self._on_crash(t))
+        view.connect("load-changed", lambda v, event, t=tab: self._on_load_changed(t, event))
         view.connect("load-failed", self._on_load_failed, tab)
 
         if select:
@@ -565,10 +582,20 @@ class BrowserWindow(Adw.ApplicationWindow):
         return new.view
 
     def _on_crash(self, tab):
+        if not tab.crash_retried:
+            tab.crash_retried = True
+            uri = tab.view.get_uri() or HOME
+            self._say("The page process stopped. Restarting this page…")
+            GLib.timeout_add(350, lambda: (tab.view.load_uri(uri), False)[1])
+            return
         tab.view.load_html(
             "<body style='background:#0b0b0b;color:#f0efec;font:16px system-ui;display:flex;align-items:center;"
             "justify-content:center;height:100vh;margin:0'><div style='text-align:center'><h2>This page crashed</h2>"
             "<p style='color:#898781'>If every page does this, the web sandbox could not start.</p></div></body>", HOME)
+
+    def _on_load_changed(self, tab, event):
+        if event == WebKit.LoadEvent.FINISHED:
+            tab.crash_retried = False
 
     def _on_load_failed(self, view, _ev, uri, err, tab):
         if tab.tor and not self.tor.ready:

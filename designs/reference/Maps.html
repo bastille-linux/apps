@@ -1,0 +1,151 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Maps</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.42.0/dist/tabler-icons.min.css">
+<style>
+:root{--s0:#0b0b0b;--s1:#151515;--s2:#1a1a19;--s3:#1e1e1d;--b:rgba(255,255,255,.10);--bs:rgba(255,255,255,.18);--tp:#f0efec;--ts:#c3c2b7;--tm:#898781;--ac:#2a78d6;--gr:#009300;--re:#d03b3b;--am:#fab219;--r:8px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1024px;height:680px;background:var(--s0);font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--tp);overflow:hidden;display:flex;flex-direction:column}
+.titlebar{height:40px;background:var(--s1);border-bottom:1px solid var(--b);display:flex;align-items:center;padding:0 16px;flex-shrink:0;gap:10px}
+.dots{display:flex;gap:7px;margin-right:4px}.dot{width:12px;height:12px;border-radius:50%}
+.search-bar{flex:1;max-width:400px;background:var(--s2);border:1px solid var(--b);border-radius:var(--r);display:flex;align-items:center;gap:8px;padding:6px 12px}
+.search-bar i{color:var(--tm);font-size:15px}
+.search-bar input{background:none;border:none;outline:none;font-size:13px;color:var(--tp);font-family:inherit;flex:1}
+.icon-btn{width:30px;height:30px;border-radius:6px;background:transparent;border:1px solid var(--b);color:var(--tm);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:15px}
+.body{flex:1;display:flex;overflow:hidden;position:relative}
+
+/* Map canvas — dark OSM-like */
+.map-canvas{flex:1;background:#131a1e;position:relative;overflow:hidden}
+/* Road/block grid simulation */
+.map-canvas::before{content:'';position:absolute;inset:0;background:
+  repeating-linear-gradient(0deg,transparent,transparent 49px,rgba(255,255,255,.035) 49px,rgba(255,255,255,.035) 50px),
+  repeating-linear-gradient(90deg,transparent,transparent 79px,rgba(255,255,255,.035) 79px,rgba(255,255,255,.035) 80px);
+}
+.road-h{position:absolute;height:8px;background:#1f2a30;border-top:1px solid rgba(255,255,255,.05);border-bottom:1px solid rgba(255,255,255,.05)}
+.road-v{position:absolute;width:8px;background:#1f2a30;border-left:1px solid rgba(255,255,255,.05);border-right:1px solid rgba(255,255,255,.05)}
+.road-main-h{position:absolute;height:14px;background:#253036;border-top:1px solid rgba(255,255,255,.07);border-bottom:1px solid rgba(255,255,255,.07)}
+.road-main-v{position:absolute;width:14px;background:#253036}
+.road-label{position:absolute;font-size:9px;color:rgba(255,255,255,.3);white-space:nowrap;pointer-events:none}
+.block{position:absolute;background:#0f1618;border-radius:2px}
+.park{position:absolute;background:#0d1f12;border-radius:3px}
+.water{position:absolute;background:#0d1a26;border-radius:4px}
+.pin{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;cursor:pointer}
+.pin-dot{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.5);font-size:14px}
+.pin-label{background:var(--s1);color:var(--tp);font-size:11px;padding:3px 7px;border-radius:4px;margin-top:4px;white-space:nowrap;border:1px solid var(--b);box-shadow:0 2px 8px rgba(0,0,0,.4)}
+
+/* Floating panels */
+.sidebar-panel{position:absolute;left:12px;top:12px;bottom:12px;width:280px;background:var(--s1);border:1px solid var(--b);border-radius:12px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,.4)}
+.panel-header{padding:14px 16px;border-bottom:1px solid var(--b)}
+.panel-place-name{font-size:15px;font-weight:600;color:var(--tp);margin-bottom:2px}
+.panel-place-type{font-size:12px;color:var(--tm)}
+.panel-actions{display:flex;gap:6px;padding:12px 16px;border-bottom:1px solid var(--b)}
+.action-btn{flex:1;padding:7px;border-radius:var(--r);background:var(--s2);border:1px solid var(--b);color:var(--ts);font-size:11px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;font-family:inherit}
+.action-btn i{font-size:16px;color:var(--ac)}
+.result-row{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--b);cursor:pointer}
+.result-row:hover{background:var(--s2)}
+.result-icon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:15px}
+.result-label{font-size:13px;color:var(--tp)}
+.result-sub{font-size:11px;color:var(--tm);margin-top:1px}
+
+.zoom-controls{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:2px}
+.map-btn{width:32px;height:32px;background:var(--s1);border:1px solid var(--b);border-radius:var(--r);color:var(--ts);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.privacy-note{position:absolute;right:12px;bottom:12px;background:var(--s1);border:1px solid var(--b);border-radius:6px;padding:5px 10px;font-size:10px;color:var(--tm);display:flex;align-items:center;gap:5px}
+</style></head><body>
+<div class="titlebar">
+  <div class="dots"><div class="dot" style="background:#ff5f57"></div><div class="dot" style="background:#febc2e"></div><div class="dot" style="background:#28c840"></div></div>
+  <div class="search-bar"><i class="ti ti-search"></i><input placeholder="Search locations…" value="Tate Modern, London"></div>
+  <div class="icon-btn"><i class="ti ti-current-location"></i></div>
+  <div class="icon-btn"><i class="ti ti-layers"></i></div>
+</div>
+<div class="body">
+  <div class="map-canvas">
+    <!-- Main roads -->
+    <div class="road-main-h" style="top:160px;left:0;right:0"></div>
+    <div class="road-main-h" style="top:320px;left:0;right:0"></div>
+    <div class="road-main-h" style="top:480px;left:0;right:0"></div>
+    <div class="road-main-v" style="left:300px;top:0;bottom:0"></div>
+    <div class="road-main-v" style="left:560px;top:0;bottom:0"></div>
+    <div class="road-main-v" style="left:750px;top:0;bottom:0"></div>
+    <!-- Side roads -->
+    <div class="road-h" style="top:80px;left:300px;right:0"></div>
+    <div class="road-h" style="top:240px;left:0;right:0"></div>
+    <div class="road-h" style="top:400px;left:300px;right:0"></div>
+    <div class="road-v" style="left:420px;top:0;bottom:0"></div>
+    <div class="road-v" style="left:670px;top:0;bottom:0"></div>
+    <!-- Blocks -->
+    <div class="block" style="left:308px;top:168px;width:104px;height:64px"></div>
+    <div class="block" style="left:308px;top:88px;width:104px;height:64px"></div>
+    <div class="block" style="left:428px;top:168px;width:124px;height:64px"></div>
+    <div class="block" style="left:428px;top:88px;width:124px;height:64px"></div>
+    <div class="block" style="left:568px;top:168px;width:174px;height:144px"></div>
+    <div class="block" style="left:308px;top:248px;width:104px;height:64px"></div>
+    <div class="block" style="left:428px;top:248px;width:124px;height:64px"></div>
+    <div class="block" style="left:308px;top:328px;width:104px;height:144px"></div>
+    <div class="block" style="left:428px;top:328px;width:124px;height:144px"></div>
+    <div class="block" style="left:568px;top:328px;width:174px;height:144px"></div>
+    <div class="block" style="left:758px;top:168px;width:140px;height:144px"></div>
+    <!-- Parks -->
+    <div class="park" style="left:568px;top:88px;width:174px;height:64px"></div>
+    <div class="park" style="left:758px;top:88px;width:140px;height:64px"></div>
+    <!-- Water (Thames) -->
+    <div class="water" style="left:300px;top:488px;right:0;height:52px;border-radius:0"></div>
+    <!-- Labels -->
+    <div class="road-label" style="left:352px;top:152px">Borough High St</div>
+    <div class="road-label" style="left:352px;top:312px">Southwark St</div>
+    <div class="road-label" style="left:590px;top:154px;color:rgba(0,180,0,.4)">Bermondsey Park</div>
+    <div class="road-label" style="left:330px;top:495px;color:rgba(42,120,214,.5);font-size:10px">River Thames</div>
+    <!-- Pins -->
+    <div class="pin" style="left:500px;top:310px">
+      <div class="pin-dot" style="background:var(--re)"><i class="ti ti-map-pin-filled" style="color:#fff;font-size:16px"></i></div>
+      <div class="pin-label">Tate Modern</div>
+    </div>
+    <div class="pin" style="left:380px;top:220px">
+      <div class="pin-dot" style="background:var(--ac)"><i class="ti ti-coffee" style="color:#fff;font-size:14px"></i></div>
+    </div>
+    <div class="pin" style="left:620px;top:200px">
+      <div class="pin-dot" style="background:#3fb950"><i class="ti ti-building-store" style="color:#fff;font-size:14px"></i></div>
+    </div>
+  </div>
+  <div class="sidebar-panel">
+    <div class="panel-header">
+      <div class="panel-place-name">Tate Modern</div>
+      <div class="panel-place-type">🎨 Art gallery · Bankside, London</div>
+    </div>
+    <div class="panel-actions">
+      <button class="action-btn"><i class="ti ti-route"></i><span>Directions</span></button>
+      <button class="action-btn"><i class="ti ti-share"></i><span>Share</span></button>
+      <button class="action-btn"><i class="ti ti-bookmark"></i><span>Save</span></button>
+    </div>
+    <div style="padding:10px 16px;border-bottom:1px solid var(--b)">
+      <div style="font-size:11px;color:var(--tm);margin-bottom:5px">Quick info</div>
+      <div style="font-size:12px;color:var(--ts);display:flex;flex-direction:column;gap:5px">
+        <div style="display:flex;align-items:center;gap:7px"><i class="ti ti-clock" style="color:var(--tm);font-size:13px"></i>Open · closes 18:00</div>
+        <div style="display:flex;align-items:center;gap:7px"><i class="ti ti-phone" style="color:var(--tm);font-size:13px"></i>+44 20 7887 8888</div>
+        <div style="display:flex;align-items:center;gap:7px"><i class="ti ti-walk" style="color:var(--tm);font-size:13px"></i>0.4 km from you</div>
+      </div>
+    </div>
+    <div style="padding:10px 16px;border-bottom:1px solid var(--b)">
+      <div style="font-size:11px;color:var(--tm);margin-bottom:6px">Nearby</div>
+    </div>
+    <div class="result-row">
+      <div class="result-icon" style="background:rgba(42,120,214,.12)"><i class="ti ti-coffee" style="color:var(--ac)"></i></div>
+      <div><div class="result-label">Caffè Nero</div><div class="result-sub">Coffee · 120 m away</div></div>
+    </div>
+    <div class="result-row">
+      <div class="result-icon" style="background:rgba(0,147,0,.1)"><i class="ti ti-building-store" style="color:#3fb950"></i></div>
+      <div><div class="result-label">Borough Market</div><div class="result-sub">Food market · 350 m away</div></div>
+    </div>
+    <div class="result-row">
+      <div class="result-icon" style="background:rgba(250,178,25,.1)"><i class="ti ti-train" style="color:#f5c518"></i></div>
+      <div><div class="result-label">London Bridge Station</div><div class="result-sub">Train · 450 m away</div></div>
+    </div>
+  </div>
+  <div class="zoom-controls">
+    <div class="map-btn"><i class="ti ti-plus"></i></div>
+    <div class="map-btn"><i class="ti ti-minus"></i></div>
+    <div class="map-btn" style="margin-top:4px"><i class="ti ti-current-location"></i></div>
+  </div>
+  <div class="privacy-note"><i class="ti ti-shield-check" style="color:var(--gr)"></i>OpenStreetMap · No location data sent off-device</div>
+</div>
+</body></html>
+
+</body></html>

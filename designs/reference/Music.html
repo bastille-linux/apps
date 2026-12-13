@@ -1,0 +1,139 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Music</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.42.0/dist/tabler-icons.min.css">
+<style>
+:root{--s0:#0b0b0b;--s1:#151515;--s2:#1a1a19;--s3:#1e1e1d;--b:rgba(255,255,255,.10);--bs:rgba(255,255,255,.18);--tp:#f0efec;--ts:#c3c2b7;--tm:#898781;--ac:#2a78d6;--gr:#009300;--re:#d03b3b;--am:#fab219;--r:8px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1024px;height:680px;background:var(--s0);font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--tp);overflow:hidden;display:flex;flex-direction:column}
+.titlebar{height:40px;background:var(--s1);border-bottom:1px solid var(--b);display:flex;align-items:center;padding:0 16px;flex-shrink:0;gap:10px}
+.dots{display:flex;gap:7px;margin-right:4px}.dot{width:12px;height:12px;border-radius:50%}
+.title{flex:1;text-align:center;font-size:13px;color:var(--tm);font-weight:500}
+.icon-btn{width:28px;height:28px;border-radius:6px;background:transparent;border:1px solid var(--b);color:var(--tm);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px}
+.body{flex:1;display:flex;overflow:hidden}
+.sidebar{width:220px;background:var(--s1);border-right:1px solid var(--b);display:flex;flex-direction:column;flex-shrink:0}
+.sidebar-header{padding:16px;border-bottom:1px solid var(--b)}
+.search{display:flex;align-items:center;gap:7px;background:var(--s2);border:1px solid var(--b);border-radius:6px;padding:6px 10px}
+.search i{color:var(--tm);font-size:13px}
+.search span{font-size:12px;color:var(--tm)}
+.sidebar-nav{padding:8px}
+.nav-label{font-size:10px;font-weight:600;color:var(--tm);text-transform:uppercase;letter-spacing:.06em;padding:8px 8px 4px}
+.nav-row{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:var(--r);cursor:pointer;font-size:13px;color:var(--ts)}
+.nav-row:hover{background:var(--s2)}
+.nav-row.active{background:rgba(42,120,214,.12);color:var(--tp)}
+.nav-row.active i{color:var(--ac)}
+.nav-row i{font-size:15px;color:var(--tm);width:16px}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.albums-header{padding:16px 20px 10px;border-bottom:1px solid var(--b);display:flex;align-items:center;gap:10px}
+.albums-title{font-size:15px;font-weight:600;color:var(--tp);flex:1}
+.albums-grid{flex:1;padding:16px 20px;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:16px;align-content:start}
+.album-card{cursor:pointer;border-radius:var(--r);overflow:hidden;background:var(--s2);border:1px solid var(--b)}
+.album-art{width:100%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:40px}
+.album-info{padding:8px 10px}
+.album-title{font-size:12px;font-weight:500;color:var(--tp);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.album-artist{font-size:11px;color:var(--tm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.now-playing{height:88px;border-top:1px solid var(--b);background:var(--s1);display:flex;align-items:center;padding:0 20px;gap:16px;flex-shrink:0}
+.np-art{width:56px;height:56px;border-radius:6px;background:linear-gradient(135deg,#1a2633,#0d3355);display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0}
+.np-info{flex:1;min-width:0}
+.np-title{font-size:14px;font-weight:500;color:var(--tp);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:2px}
+.np-artist{font-size:12px;color:var(--tm);margin-bottom:8px}
+.progress{height:3px;background:var(--s3);border-radius:2px;position:relative;cursor:pointer}
+.progress-fill{height:100%;background:var(--ac);border-radius:2px;width:38%}
+.progress-dot{position:absolute;top:50%;right:62%;transform:translate(50%,-50%);width:10px;height:10px;background:var(--tp);border-radius:50%;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.np-controls{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.ctrl-btn{width:32px;height:32px;border-radius:50%;background:transparent;border:none;color:var(--tm);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px}
+.ctrl-btn.play{width:40px;height:40px;background:var(--ac);color:#fff;font-size:18px;border-radius:50%}
+.ctrl-btn:hover{color:var(--tp)}
+.time{font-size:11px;color:var(--tm);min-width:72px}
+.volume{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.vol-track{width:70px;height:3px;background:var(--s3);border-radius:2px}
+.vol-fill{height:100%;background:var(--tm);border-radius:2px;width:65%}
+</style></head><body>
+<div class="titlebar">
+  <div class="dots"><div class="dot" style="background:#ff5f57"></div><div class="dot" style="background:#febc2e"></div><div class="dot" style="background:#28c840"></div></div>
+  <div class="title">Music</div>
+  <div class="icon-btn"><i class="ti ti-search"></i></div>
+</div>
+<div class="body">
+  <div class="sidebar">
+    <div class="sidebar-header"><div class="search"><i class="ti ti-search"></i><span>Search library…</span></div></div>
+    <div class="sidebar-nav">
+      <div class="nav-label">Library</div>
+      <div class="nav-row active"><i class="ti ti-disc"></i>Albums</div>
+      <div class="nav-row"><i class="ti ti-music"></i>Songs</div>
+      <div class="nav-row"><i class="ti ti-user"></i>Artists</div>
+      <div class="nav-row"><i class="ti ti-list"></i>Playlists</div>
+      <div class="nav-label">Playlists</div>
+      <div class="nav-row"><i class="ti ti-heart"></i>Favourites</div>
+      <div class="nav-row"><i class="ti ti-moon"></i>Late Night</div>
+      <div class="nav-row"><i class="ti ti-terminal-2"></i>Coding Focus</div>
+      <div class="nav-row"><i class="ti ti-clock"></i>Recently Added</div>
+    </div>
+  </div>
+  <div class="main">
+    <div class="albums-header">
+      <div class="albums-title">Albums</div>
+      <div class="icon-btn"><i class="ti ti-arrows-sort"></i></div>
+      <div class="icon-btn"><i class="ti ti-layout-grid"></i></div>
+    </div>
+    <div class="albums-grid">
+      <div class="album-card">
+        <div class="album-art" style="background:linear-gradient(135deg,#0d2244,#1a3366)">🌊</div>
+        <div class="album-info"><div class="album-title">Deep Blue</div><div class="album-artist">Burial</div></div>
+      </div>
+      <div class="album-card" style="border-color:rgba(42,120,214,.35)">
+        <div class="album-art" style="background:linear-gradient(135deg,#1a2633,#0d3355)">🔐</div>
+        <div class="album-info"><div class="album-title" style="color:var(--ac)">Cipher</div><div class="album-artist">Arca</div></div>
+      </div>
+      <div class="album-card">
+        <div class="album-art" style="background:linear-gradient(135deg,#0d1a0d,#1a331a)">🌿</div>
+        <div class="album-info"><div class="album-title">Overgrown</div><div class="album-artist">James Blake</div></div>
+      </div>
+      <div class="album-card">
+        <div class="album-art" style="background:linear-gradient(135deg,#1a1a0d,#33330d)">⚡</div>
+        <div class="album-info"><div class="album-title">Geogaddi</div><div class="album-artist">Boards of Canada</div></div>
+      </div>
+      <div class="album-card">
+        <div class="album-art" style="background:linear-gradient(135deg,#1a0d0d,#331111)">🔴</div>
+        <div class="album-info"><div class="album-title">Carrie & Lowell</div><div class="album-artist">Sufjan Stevens</div></div>
+      </div>
+      <div class="album-card">
+        <div class="album-art" style="background:linear-gradient(135deg,#0d0d1a,#111133)">🌌</div>
+        <div class="album-info"><div class="album-title">Selected Ambient</div><div class="album-artist">Aphex Twin</div></div>
+      </div>
+      <div class="album-card">
+        <div class="album-art" style="background:linear-gradient(135deg,#1a1a1a,#2a2a2a)">🖤</div>
+        <div class="album-info"><div class="album-title">Untrue</div><div class="album-artist">Burial</div></div>
+      </div>
+      <div class="album-card">
+        <div class="album-art" style="background:linear-gradient(135deg,#0d1a2a,#1a2a40)">🌀</div>
+        <div class="album-info"><div class="album-title">Immunity</div><div class="album-artist">Jon Hopkins</div></div>
+      </div>
+    </div>
+    <div class="now-playing">
+      <div class="np-art">🔐</div>
+      <div class="np-info">
+        <div class="np-title">Cipher</div>
+        <div class="np-artist">Arca · 2026</div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="time">1:43</div>
+          <div class="progress" style="flex:1"><div class="progress-fill"></div><div class="progress-dot"></div></div>
+          <div class="time" style="text-align:right">4:31</div>
+        </div>
+      </div>
+      <div class="np-controls">
+        <div class="ctrl-btn"><i class="ti ti-repeat"></i></div>
+        <div class="ctrl-btn"><i class="ti ti-player-skip-back-filled"></i></div>
+        <div class="ctrl-btn play"><i class="ti ti-player-pause-filled"></i></div>
+        <div class="ctrl-btn"><i class="ti ti-player-skip-forward-filled"></i></div>
+        <div class="ctrl-btn"><i class="ti ti-arrows-shuffle"></i></div>
+      </div>
+      <div class="volume" style="margin-left:16px">
+        <i class="ti ti-volume" style="color:var(--tm);font-size:15px"></i>
+        <div class="vol-track"><div class="vol-fill"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+</body></html>
+
+</body></html>

@@ -1,8 +1,12 @@
 {
   "id": "com.bastille.presentations",
   "name": "Presentations",
-  "description": "LibreOffice Impress launcher",
-  "version": "0.1.0",
+  "description": "Editable local slide workspace with LibreOffice Impress handoff",
+  "version": "0.3.1",
   "exec": "main.py",
-  "deps": ["python3-gi","gir1.2-gtk-4.0","gir1.2-adw-1"]
+  "deps": [
+    "python3-gi",
+    "gir1.2-gtk-4.0",
+    "gir1.2-adw-1"
+  ]
 }

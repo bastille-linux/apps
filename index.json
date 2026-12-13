@@ -4,91 +4,91 @@
    "description": "Tor+Zen hybrid privacy browser",
    "files": {
     "icon.svg": "f556221c8f79815faa89db76503e151c988a194a47c93e8788b01bf788096f91",
-    "main.py": "54fbc35ac93c78ae7a7a6956b47d0fa7661f09572289204ff505a646c79eeabc"
+    "main.py": "5fbf15c8a5a30a8694f39698c77fd44d0f73901516c955b5bca3cea202ddc2fd"
    },
    "id": "com.bastille.browser",
    "name": "Browser",
-   "version": "0.1.0"
+   "version": "0.1.1"
   },
   "calendar": {
    "description": "Offline calendar with event detection",
    "files": {
     "icon.svg": "4be7186e42bd761000488256d0d102e76b07440eade380a08412cbee5653e763",
-    "main.py": "2edf7b7e688aedd814e55cb345793d2525e5a884cda41b8f111e1b6822d555f9"
+    "main.py": "85d2af44bfa31072e6bf610676c51f87cc5b7e99c580e2bec81440fbd494808c"
    },
    "id": "com.bastille.calendar",
    "name": "Calendar",
-   "version": "0.2.0"
+   "version": "0.2.1"
   },
   "communications": {
    "description": "Mail and private messaging in one Bastille app",
    "files": {
     "icon.svg": "1094f623fc9d26c20b12c1c7a9bfe8dba7e3cff73ccbc5921488104b6312c403",
-    "main.py": "6b2d03c6fb836560f50088f6084f497a5e70c69db3cde0bf1341824b2605fc95"
+    "main.py": "e517324922e3f8d16e9dea449ac3fa66707b04a9362e5d9e8858497a74d4f14e"
    },
    "id": "com.bastille.communications",
    "name": "Communications",
-   "version": "0.3.0"
+   "version": "0.3.1"
   },
   "documents": {
-   "description": "LibreOffice Writer launcher with age decrypt",
+   "description": "Local document workspace with editable drafts and LibreOffice Writer handoff",
    "files": {
     "icon.svg": "ce44cfd5f3488b42ea8de8e27314e0187fab3ba8bc961816a01be2ea0ddebe99",
-    "main.py": "bda54a24c97ab8e769d9c4b1da9e82122d2c7e8a7c8f5b85368227a9e55ac9ec"
+    "main.py": "cb1e55c4933b32c2b84ca40d58aaa0c623af5e0ff0a13758d8ac38e9876a4733"
    },
    "id": "com.bastille.documents",
    "name": "Documents",
-   "version": "0.2.0"
+   "version": "0.3.1"
   },
   "files": {
    "description": "File manager with age/GPG encryption",
    "files": {
     "icon.svg": "853e91a17694325b6c1657e63d734ec94fd3186954a1fd0c7c9a119b00fd53f0",
-    "main.py": "ee8f009167dd1a848ae54e9edc55d60e7b18dad6dd7de4c1a66139ee969bf328"
+    "main.py": "7eb1751fe76761e381a9a79da7d1a6c1984671f1d4ce56d73084407e91a4f182"
    },
    "id": "com.bastille.files",
    "name": "Files",
-   "version": "0.1.0"
+   "version": "0.1.1"
   },
   "maps": {
    "description": "Offline maps viewer",
    "files": {
     "icon.svg": "2be08f076aaf191b535ac8644d823e2ace3bcbef4a4c32faa1d65a88692eb72c",
-    "main.py": "b78c5439c2bf5e5cd808776a38842c5511925baa01a15ac5212fe7fc87d3362b"
+    "main.py": "4e6236da23d5df92668111ecee3cd55a813b4c61bc232d27f6a6412421e9b065"
    },
    "id": "com.bastille.maps",
    "name": "Maps",
-   "version": "0.2.0"
+   "version": "0.2.1"
   },
   "music": {
    "description": "Local music player",
    "files": {
     "icon.svg": "c76ed7130119ee3ee067a21eae85684f91fcf3f942e1ea708a5fe26ee523d715",
-    "main.py": "37d21ebe87e046b2b3dda563ede47488a787b90d85c08ccc8b8a995af2fff546"
+    "main.py": "a99d5ddf0b91e7f946866830cd4820ed97fe916a913996459739aec7bb1889ed"
    },
    "id": "com.bastille.music",
    "name": "Music",
-   "version": "0.2.0"
+   "version": "0.2.1"
   },
   "notes": {
    "description": "Encrypted local notes with PIN lock and markdown",
    "files": {
     "icon.svg": "f78ff871e3367e64be2e61476f7eaf5002cf5a23c657f8a89181cd3d04af090d",
-    "main.py": "082f621c3d9c947d7695bb91780d776318fa009d04315bae4bf4bce3ec0f1a54"
+    "main.py": "84d1c5a0dd824b5754f4c353f3e32bcef14ad99139ff8b87ef431a888094f5f2"
    },
    "id": "com.bastille.notes",
    "name": "Notes",
-   "version": "0.2.0"
+   "version": "0.2.1"
   },
   "presentations": {
-   "description": "LibreOffice Impress launcher",
+   "description": "Editable local slide workspace with LibreOffice Impress handoff",
    "files": {
     "icon.svg": "a8d88512bf72bfcacd03110cb476835b708e02695508e3d06c4063978a046a46",
-    "main.py": "01ff1c72fc3810cef57b366a9cdfd12a0b411d0f44d68c6ec2e39ef7d2c56e9d"
+    "main.py": "03d8e9f552bbd786fa5e38f33c74c4c8dfde2d8d411232f51fe59a1d080fdf04"
    },
    "id": "com.bastille.presentations",
    "name": "Presentations",
-   "version": "0.2.0"
+   "version": "0.3.1"
   },
   "settings": {
    "description": "System hardening configuration panel",
@@ -101,14 +101,14 @@
    "version": "0.1.0"
   },
   "sheets": {
-   "description": "LibreOffice Calc launcher",
+   "description": "Editable spreadsheet workspace with CSV export and LibreOffice Calc handoff",
    "files": {
     "icon.svg": "d5f670c21bc842fd3bb4d1263636dca452ad428f4b6ae51b570ed8b04eab46ce",
-    "main.py": "51ca9978485491b99fa4ea0fe719fac7965a75a28c1b75c7ace848fe6e30ae73"
+    "main.py": "aec3f1510375fdba2f1e85139a7dd4c859a8fea1250a72c41d0e10d534bc1a95"
    },
    "id": "com.bastille.sheets",
    "name": "Sheets",
-   "version": "0.2.0"
+   "version": "0.3.1"
   },
   "terminal": {
    "description": "Multi-tab terminal emulator",
@@ -124,11 +124,31 @@
    "description": "Privacy-first weather via wttr.in",
    "files": {
     "icon.svg": "e4d73fb20b77fa43c9ce15e38118cf6599b976abf45b6f97e7f3a500e275df6f",
-    "main.py": "b61925c4ae8c58620c2ad3713a83398e3d54d3e2ceca0a49425a06be0633c240"
+    "main.py": "e81bbcf148ff0d175b8d66825e23d64521bda863adec58f8499e66d18ae4c345"
    },
    "id": "com.bastille.weather",
    "name": "Weather",
-   "version": "0.2.0"
+   "version": "0.2.1"
+  },
+  "mail": {
+   "id": "com.bastille.mail",
+   "name": "Mail",
+   "description": "Encrypted mail with Guerrilla Mail and PGP",
+   "version": "0.1.1",
+   "files": {
+    "icon.svg": "c2427eeeb8e9bdaea13832cd419f4d22ac5608838e85d41dbe889dc2f8f111f4",
+    "main.py": "57057188f94d919b70ddf42c13fba8f27ae2ac2026d3498d9b3a830a7d622f48"
+   }
+  },
+  "messages": {
+   "id": "com.bastille.messages",
+   "name": "Messages",
+   "description": "Signal / Session / GPG messaging hub",
+   "version": "0.1.1",
+   "files": {
+    "icon.svg": "4a953aedfad935859179e1a2b3be5629e84c0fb35213122621d42358ec8f6e55",
+    "main.py": "9056cf1232023710f560e4aa392f6658aa68783f37cbab9d9d97d673ab4cacd9"
+   }
   }
  },
  "version": 1

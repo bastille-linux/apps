@@ -34,10 +34,11 @@ def date_key(y, m, d):
 
 
 class EventRow(Adw.ActionRow):
-    def __init__(self, ev: dict):
+    def __init__(self, ev: dict, day_key: str, day_label: str = ""):
         super().__init__()
         self.ev = ev
-        self.set_title(ev.get("title", ""))
+        self.day_key = day_key
+        self.set_title((day_label + " · " if day_label else "") + ev.get("title", ""))
         parts = []
         if ev.get("time"):
             parts.append(ev["time"])
@@ -62,22 +63,16 @@ class CalendarWindow(Adw.ApplicationWindow):
             _bd.apply(self)
         except Exception:  # noqa: BLE001
             pass
-        try:    # double-click the top bar to maximise (fill the screen without fullscreen)
-            import sys as _sys
-            _sys.path.insert(0, "/usr/local/lib/bastille-shell")
-            import bdesign as _bdesign
-            _bdesign.enable_maximize(self)
-        except Exception:  # noqa: BLE001
-            pass
         self.set_title("Calendar")
-        self.set_default_size(860, 580)
+        self.set_default_size(1024, 680)
         self._events = load_events()
         self._selected_event = None
 
         # 3-pane: calendar | event list | event detail
-        outer_split = Adw.NavigationSplitView()
-        outer_split.set_min_sidebar_width(260)
-        outer_split.set_max_sidebar_width(300)
+        outer_split = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL)
+        outer_split.set_resize_start_child(False)
+        outer_split.set_shrink_start_child(True)
+        outer_split.set_shrink_end_child(True)
 
         # ── Left: calendar widget ──
         cal_nav = Adw.NavigationPage()
@@ -93,11 +88,12 @@ class CalendarWindow(Adw.ApplicationWindow):
         cal_box.append(hdr)
 
         self._cal = Gtk.Calendar()
-        self._cal.set_margin_start(16); self._cal.set_margin_end(16)
+        self._cal.set_size_request(190, -1)
+        cal_box.set_size_request(220, -1)
+        self._cal.set_margin_start(8); self._cal.set_margin_end(8)
         self._cal.set_margin_top(12); self._cal.set_margin_bottom(8)
         self._cal.connect("day-selected", self._on_day_selected)
         cal_box.append(self._cal)
-        cal_nav.set_child(cal_box)
 
         # ── Center: event list for selected day ──
         list_nav = Adw.NavigationPage()
@@ -106,6 +102,21 @@ class CalendarWindow(Adw.ApplicationWindow):
         list_hdr = Adw.HeaderBar()
         self._date_title = Adw.WindowTitle.new("Events", "")
         list_hdr.set_title_widget(self._date_title)
+        views = Gtk.Box(spacing=2)
+        self._day_toggle = Gtk.ToggleButton(label="Day")
+        self._week_toggle = Gtk.ToggleButton(label="Week")
+        self._month_toggle = Gtk.ToggleButton(label="Month")
+        self._week_toggle.set_group(self._day_toggle)
+        self._month_toggle.set_group(self._day_toggle)
+        self._week_toggle.set_active(True)
+        self._view_mode = "week"
+        for mode, toggle in (("day", self._day_toggle), ("week", self._week_toggle),
+                             ("month", self._month_toggle)):
+            toggle.add_css_class("b2-view-toggle")
+            toggle.connect("toggled", self._on_view_toggled, mode)
+            views.append(toggle)
+        self._week_toggle.set_tooltip_text("Show this week’s events")
+        list_hdr.pack_end(views)
         list_box.append(list_hdr)
 
         self._events_list = Gtk.ListBox()
@@ -116,8 +127,16 @@ class CalendarWindow(Adw.ApplicationWindow):
         ev_scroll = Gtk.ScrolledWindow()
         ev_scroll.set_child(self._events_list)
         ev_scroll.set_vexpand(True)
-        list_box.append(ev_scroll)
-        list_nav.set_child(list_box)
+        self._week_grid = Gtk.Grid(column_spacing=1, row_spacing=0)
+        self._week_grid.set_hexpand(True)
+        self._week_grid.set_column_spacing(1)
+        week_scroll = Gtk.ScrolledWindow()
+        week_scroll.set_child(self._week_grid)
+        week_scroll.set_vexpand(True)
+        self._calendar_stack = Gtk.Stack()
+        self._calendar_stack.add_named(ev_scroll, "events")
+        self._calendar_stack.add_named(week_scroll, "week")
+        list_box.append(self._calendar_stack)
 
         # ── Right: event detail / edit ──
         self._detail_nav = Adw.NavigationPage()
@@ -151,16 +170,22 @@ class CalendarWindow(Adw.ApplicationWindow):
         self._detail_inner.append(self._detail_grp)
         detail_scroll.set_child(self._detail_inner)
         detail_box.append(detail_scroll)
-        self._detail_nav.set_child(detail_box)
 
         # Inner split: event list | event detail
-        inner_split = Adw.NavigationSplitView()
-        inner_split.set_sidebar(list_nav)
-        inner_split.set_content(self._detail_nav)
+        inner_split = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL)
+        inner_split.set_start_child(list_box)
+        inner_split.set_end_child(detail_box)
+        inner_split.set_position(520)
+        inner_split.set_resize_start_child(True)
+        inner_split.set_resize_end_child(True)
+        inner_split.set_shrink_start_child(True)
+        inner_split.set_shrink_end_child(True)
 
         # Outer split: calendar | (list + detail)
-        outer_split.set_sidebar(cal_nav)
-        outer_split.set_content(inner_split)
+        outer_split.set_start_child(cal_box)
+        outer_split.set_end_child(inner_split)
+        detail_box.set_size_request(280, -1)
+        outer_split.set_position(220)
 
         self.set_content(outer_split)
         self._refresh_markers()
@@ -169,38 +194,114 @@ class CalendarWindow(Adw.ApplicationWindow):
     def _key(self, d=None):
         if d is None:
             d = self._cal.get_date()
-        return date_key(d.get_year(), d.get_month() + 1, d.get_day_of_month())
+        return date_key(d.get_year(), d.get_month(), d.get_day_of_month())
 
     def _on_day_selected(self, cal):
         self._load_day()
 
+    def _on_view_toggled(self, button, mode):
+        if button.get_active():
+            self._view_mode = mode
+            self._load_day()
+
     def _load_day(self):
         while self._events_list.get_first_child():
             self._events_list.remove(self._events_list.get_first_child())
-        key = self._key()
         d = self._cal.get_date()
-        self._date_title.set_title(f"{d.get_day_of_month()} {self._month_name(d.get_month())}")
-        self._date_title.set_subtitle(str(d.get_year()))
-        evs = self._events.get(key, [])
-        if not evs:
+        selected = date(d.get_year(), d.get_month(), d.get_day_of_month())
+        if self._view_mode == "week":
+            start = selected - timedelta(days=(selected.weekday() + 1) % 7)
+            days = [start + timedelta(days=i) for i in range(7)]
+            self._date_title.set_title(f"{start:%b %d} – {(start + timedelta(days=6)):%b %d}")
+            self._date_title.set_subtitle(str(start.year))
+            self._calendar_stack.set_visible_child_name("week")
+            self._build_week_grid(days)
+            self._show_no_event_page()
+            return
+        self._calendar_stack.set_visible_child_name("events")
+        if self._view_mode == "month":
+            month_start = selected.replace(day=1)
+            next_month = (month_start.replace(day=28) + timedelta(days=4)).replace(day=1)
+            month_days = (next_month - month_start).days
+            self._date_title.set_title(f"{month_start:%B %Y}")
+            self._date_title.set_subtitle("Month agenda")
+            dated_events = [(date_key(day.year, day.month, day.day), day,
+                             ev) for day in (month_start + timedelta(days=i) for i in range(month_days))
+                            for ev in self._events.get(date_key(day.year, day.month, day.day), [])]
+        else:
+            key = self._key()
+            self._date_title.set_title(f"{d.get_day_of_month()} {self._month_name(d.get_month())}")
+            self._date_title.set_subtitle(str(d.get_year()))
+            dated_events = [(key, selected, ev) for ev in self._events.get(key, [])]
+        if not dated_events:
             row = Adw.ActionRow()
-            row.set_title("No events")
-            row.set_subtitle("Tap + to add one")
+            row.set_title("No events this month" if self._view_mode == "month" else "No events")
+            row.set_subtitle("Select a day or add an event with +")
             self._events_list.append(row)
         else:
-            for ev in evs:
-                self._events_list.append(EventRow(ev))
+            for key, day, ev in dated_events:
+                day_label = day.strftime("%a %d") if self._view_mode == "month" else ""
+                self._events_list.append(EventRow(ev, key, day_label))
         self._show_no_event_page()
 
+    def _build_week_grid(self, days):
+        while child := self._week_grid.get_first_child():
+            self._week_grid.remove(child)
+        self._week_grid.attach(Gtk.Label(label="", width_chars=6), 0, 0, 1, 1)
+        for col, day in enumerate(days, 1):
+            header = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2,
+                             halign=Gtk.Align.CENTER, margin_top=8, margin_bottom=8)
+            header.add_css_class("b2-calendar-day")
+            header.append(Gtk.Label(label=day.strftime("%d")))
+            header.append(Gtk.Label(label=day.strftime("%a")))
+            self._week_grid.attach(header, col, 0, 1, 1)
+
+        events_by_day = [self._events.get(date_key(d.year, d.month, d.day), []) for d in days]
+        for hour in range(9, 18):
+            row = hour - 8
+            label = Gtk.Label(label=f"{hour % 12 or 12} {'AM' if hour < 12 else 'PM'}")
+            label.add_css_class("b2-calendar-time")
+            label.set_valign(Gtk.Align.START)
+            self._week_grid.attach(label, 0, row, 1, 1)
+            for col, (day, events) in enumerate(zip(days, events_by_day), 1):
+                cell = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2,
+                               valign=Gtk.Align.FILL, hexpand=True)
+                cell.add_css_class("b2-calendar-hour")
+                if day == date.today():
+                    cell.add_css_class("today")
+                for ev in events:
+                    time_text = str(ev.get("time", ""))
+                    try:
+                        event_hour = int(time_text.split(":", 1)[0].strip())
+                    except (TypeError, ValueError):
+                        event_hour = 9
+                    if event_hour == hour:
+                        label_text = ev.get("title", "Event")
+                        if time_text:
+                            label_text += f"\n{time_text}"
+                        event = Gtk.Button(label=label_text)
+                        event.add_css_class("b2-calendar-event")
+                        event.set_tooltip_text(label_text.replace("\n", " · "))
+                        key = date_key(day.year, day.month, day.day)
+                        event.connect("clicked", lambda _b, item=ev, event_key=key:
+                                      self._select_week_event(item, event_key))
+                        cell.append(event)
+                cell.set_size_request(-1, 46)
+                self._week_grid.attach(cell, col, row, 1, 1)
+
+    def _select_week_event(self, event, key):
+        self._selected_event = (key, event)
+        self._show_event_detail(event, key)
+
     def _month_name(self, m: int) -> str:
-        return ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][m]
+        return ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][m - 1]
 
     def _on_event_selected(self, lb, row):
         if row is None or not isinstance(row, EventRow):
             self._show_no_event_page()
             return
-        self._selected_event = (self._key(), row.ev)
-        self._show_event_detail(row.ev)
+        self._selected_event = (row.day_key, row.ev)
+        self._show_event_detail(row.ev, row.day_key)
 
     def _show_no_event_page(self):
         self._no_event_page.set_visible(True)
@@ -208,19 +309,22 @@ class CalendarWindow(Adw.ApplicationWindow):
         self._edit_btn.set_sensitive(False)
         self._del_btn.set_sensitive(False)
 
-    def _show_event_detail(self, ev: dict):
+    def _show_event_detail(self, ev: dict, event_key=None):
         self._no_event_page.set_visible(False)
         self._detail_grp.set_visible(True)
         self._edit_btn.set_sensitive(True)
         self._del_btn.set_sensitive(True)
 
         # Rebuild detail group
-        while self._detail_grp.get_first_child():
-            pass  # can't remove from PreferencesGroup easily; recreate
+        child = self._detail_grp.get_first_child()
+        while child:
+            following = child.get_next_sibling()
+            self._detail_grp.remove(child)
+            child = following
 
         for field, value in [
             ("Title", ev.get("title", "")),
-            ("Date", self._key()),
+            ("Date", event_key or self._key()),
             ("Time", ev.get("time", "All day")),
             ("Type", ev.get("type", "Event")),
             ("Notes", ev.get("notes", "")),
@@ -267,7 +371,7 @@ class CalendarWindow(Adw.ApplicationWindow):
 
         def resp(d, r):
             if r == "save" and title_e.get_text():
-                key = self._key()
+                key = self._selected_event[0] if existing and self._selected_event else self._key()
                 ev = {
                     "title": title_e.get_text(),
                     "time": time_e.get_text(),
@@ -311,7 +415,7 @@ class CalendarWindow(Adw.ApplicationWindow):
                 parts = key.split("-")
                 y, m, d = int(parts[0]), int(parts[1]), int(parts[2])
                 d_obj = self._cal.get_date()
-                if d_obj.get_year() == y and d_obj.get_month() + 1 == m:
+                if d_obj.get_year() == y and d_obj.get_month() == m:
                     self._cal.mark_day(d)
             except Exception:
                 pass
