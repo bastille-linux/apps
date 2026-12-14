@@ -3,7 +3,7 @@
   "browser": {
    "description": "Privacy browser: built-in Tor, tracker blocking, live circuit panel",
    "files": {
-    "icon.svg": "f556221c8f79815faa89db76503e151c988a194a47c93e8788b01bf788096f91",
+    "icon.svg": "23a254f1f858ea8ddbfdfa499d617668809bdbeb459f51b37e9c7f15a8025708",
     "main.py": "6910a41cab42b560fcdc992fb461020d6b892539bb631abd086de0de0be7e7e4"
    },
    "id": "com.bastille.browser",
@@ -13,7 +13,7 @@
   "calendar": {
    "description": "Offline calendar: day/week/month, detected events from Mail and Messages",
    "files": {
-    "icon.svg": "4be7186e42bd761000488256d0d102e76b07440eade380a08412cbee5653e763",
+    "icon.svg": "df11b648609ef9974c3509f55747d181b17eb888f5d35d71df59c2125213d218",
     "main.py": "3037b17b94da882c9b0efeaa65c3961a2144c53b21e9ad616c58c013a30fcea6"
    },
    "id": "com.bastille.calendar",
@@ -23,7 +23,7 @@
   "communications": {
    "description": "Mail and Messages in one window",
    "files": {
-    "icon.svg": "1094f623fc9d26c20b12c1c7a9bfe8dba7e3cff73ccbc5921488104b6312c403",
+    "icon.svg": "2521b31ed4cae83b6995e414ff955241876a827cdffe76db256ae69adb1c0979",
     "main.py": "1a51b59eca996af24600c1a817ed0020bc365cb4811582fb30a37aa12a1976f9"
    },
    "id": "com.bastille.communications",
@@ -33,7 +33,7 @@
   "documents": {
    "description": "Rich-text documents (Markdown) with outline, age encryption, LibreOffice hand-off",
    "files": {
-    "icon.svg": "ce44cfd5f3488b42ea8de8e27314e0187fab3ba8bc961816a01be2ea0ddebe99",
+    "icon.svg": "176a8e76814fc9fb88bfb1b81719678b755fe773ad31db87d6090aad0533aa96",
     "main.py": "3be5993b07a43d4aa608c2ec739ac204d9b44a41ddab82a84b6d9cff42e92826"
    },
    "id": "com.bastille.documents",
@@ -43,7 +43,7 @@
   "files": {
    "description": "File manager with age/GPG encryption, secure wipe and encrypted vaults",
    "files": {
-    "icon.svg": "853e91a17694325b6c1657e63d734ec94fd3186954a1fd0c7c9a119b00fd53f0",
+    "icon.svg": "e32bb5fde35cd715123ab51c708cf8d7bbb91d27595bb3afbc7a9028f4725c84",
     "main.py": "ce9d0b3a04ba4bb2d623b681d8a479dc4d65482e326e51d117b2cbaa0acabb14"
    },
    "id": "com.bastille.files",
@@ -53,7 +53,7 @@
   "mail": {
    "description": "Privacy-first mail: PGP verify/decrypt, event detection, disposable addresses",
    "files": {
-    "icon.svg": "c2427eeeb8e9bdaea13832cd419f4d22ac5608838e85d41dbe889dc2f8f111f4",
+    "icon.svg": "d99fd2960239f02e26f426dd83a789a5ee5370f2cfffadb95099c2de2f006fee",
     "main.py": "9372905b52f5fb07014be16ff9f2e6dfb9fb938dde149f8fe3cdb3459a8eaf5a"
    },
    "id": "com.bastille.mail",
@@ -63,7 +63,7 @@
   "maps": {
    "description": "OpenStreetMap maps: search, nearby, directions, saved places",
    "files": {
-    "icon.svg": "2be08f076aaf191b535ac8644d823e2ace3bcbef4a4c32faa1d65a88692eb72c",
+    "icon.svg": "e121ce1959c5b0b8a191903c5de4248f0f89685a2fc8df8925fc373404754dac",
     "main.py": "4afbef2c8b130fdcd02cd389f97e1c9c8c617ea1473ecda1cadf84c3a0295e2a"
    },
    "id": "com.bastille.maps",
@@ -73,7 +73,7 @@
   "messages": {
    "description": "Signal, Session and PGP conversations with PIN-locked chats",
    "files": {
-    "icon.svg": "4a953aedfad935859179e1a2b3be5629e84c0fb35213122621d42358ec8f6e55",
+    "icon.svg": "ae290bcc09de8d7d602595c30a24af400db60c22910477eeced6d800a8156b20",
     "main.py": "bf5a3d3e6194b331668bc5b1f81871e6076ef2a7045a30c6abd501d688561c46"
    },
    "id": "com.bastille.messages",
@@ -83,7 +83,7 @@
   "music": {
    "description": "Local music player: album grid, playlists, favourites (GStreamer)",
    "files": {
-    "icon.svg": "c76ed7130119ee3ee067a21eae85684f91fcf3f942e1ea708a5fe26ee523d715",
+    "icon.svg": "a9b9d85d5e7f7ba32607e3e4eb7a017bcdded1454e351fe2fad1d47af2a2a4e4",
     "main.py": "e6efa56d524bf70a8594880b05c629cc884bcca669f0a0c2808da13f4a835aef"
    },
    "id": "com.bastille.music",
@@ -93,7 +93,7 @@
   "notes": {
    "description": "Encrypted notes with PIN lock, tags and rendered Markdown",
    "files": {
-    "icon.svg": "f78ff871e3367e64be2e61476f7eaf5002cf5a23c657f8a89181cd3d04af090d",
+    "icon.svg": "b861032e1cd1550f5d3ef289b5edf56541ea01d228c5c8b07cf13fd9340f40c1",
     "main.py": "d0ea81474d415e1a6b3f2215843c3cf1a3da7c43b8496a7fdf111e990870af83"
    },
    "id": "com.bastille.notes",
@@ -103,7 +103,7 @@
   "presentations": {
    "description": "Slide editor with themes, present mode and PDF/PPTX export",
    "files": {
-    "icon.svg": "a8d88512bf72bfcacd03110cb476835b708e02695508e3d06c4063978a046a46",
+    "icon.svg": "d29ccc8bfb97d407d4b414546ec66a06f069ba14a7a0d55400f70e70233f6620",
     "main.py": "6bb89553150a27fa8e4eb414410c3e1417161bbfcdeb565f6de5286e3e84c9cc"
    },
    "id": "com.bastille.presentations",
@@ -113,7 +113,7 @@
   "settings": {
    "description": "System hardening configuration panel",
    "files": {
-    "icon.svg": "d93c77479fa5db1a8aa01f5e6cd338f857997aac7fc49c53dbaea95b250c8410",
+    "icon.svg": "e795ebc985579a0e7bc3845b05b7bcbdb8a685694d97a2cf5af08555a84f7f8c",
     "main.py": "0e4e88047166e97985354444e3825351821fded6a3ca1213a7bbe8acf3ef2bff"
    },
    "id": "com.bastille.settings",
@@ -123,7 +123,7 @@
   "sheets": {
    "description": "Spreadsheet with formulas, filters, charts and multiple sheets",
    "files": {
-    "icon.svg": "d5f670c21bc842fd3bb4d1263636dca452ad428f4b6ae51b570ed8b04eab46ce",
+    "icon.svg": "2e1d9566f9ab465327a7245d341bdfa93106501a06c3baf7716397787b155b96",
     "main.py": "c0a4b09e6d02f1278b3200aa5071fec4584643c19e22645eb08d3463adc0342d"
    },
    "id": "com.bastille.sheets",
@@ -133,7 +133,7 @@
   "terminal": {
    "description": "Terminal with tabs, split panes and font/cursor settings",
    "files": {
-    "icon.svg": "ca8d0eb2498b3b30f71198ead5abbff8f68ec051f831211102a02db65912222f",
+    "icon.svg": "3b8fb6c8afd860b6529d208bd62c3acaf7a5b04a56d1b4a15fda10d3306dbf21",
     "main.py": "4f53031f06c581361c446af9c757c3340dc2f7e0eaf029ae6a7cefb0ad29f9f7"
    },
    "id": "com.bastille.terminal",
@@ -143,7 +143,7 @@
   "weather": {
    "description": "Night-sky forecast, 7-day outlook, moon & wind \u2014 Open-Meteo, no account",
    "files": {
-    "icon.svg": "e4d73fb20b77fa43c9ce15e38118cf6599b976abf45b6f97e7f3a500e275df6f",
+    "icon.svg": "7883ffecc55233cc49a25b3608265c78fe9de1e2a1056b65ab61d1dc9b15e739",
     "main.py": "e3614d64594f31a703e5445463572e3761f5db46d2914fc0be3159221940669d"
    },
    "id": "com.bastille.weather",
