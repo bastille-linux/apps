@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """bastille-music — local music player: album grid, songs, artists, playlists (GStreamer)."""
+import subprocess
+import configparser
 import colorsys
 import hashlib
 import json
 import os
 import random
+import shutil
 import sys
 import threading
 from pathlib import Path
@@ -832,7 +835,7 @@ except (ValueError, ImportError):
     Gst = None
 
 APP_ID = "org.bastilleos.Music"
-DEFAULT_DIRS = [Path.home() / "Music", Path("/media")]
+DEFAULT_DIRS = [Path.home() / "Music"]
 SUPPORTED = {".mp3", ".flac", ".ogg", ".opus", ".m4a", ".wav", ".aac"}
 STATE_FILE = Path.home() / ".local/share/bastille-music/state.json"
 COVER_NAMES = ("cover.jpg", "cover.png", "folder.jpg", "folder.png", "front.jpg", "front.png", "album.jpg")
@@ -902,21 +905,68 @@ def track_info(path, roots):
     return {"path": str(path), "title": title, "artist": artist, "album": album}
 
 
-def scan_library(dirs):
+def scan_library(dirs, cache=None):
+    """Reuse metadata for unchanged files. The cache is rebuilt from the current library."""
     out = []
+    cache = cache if cache is not None else {}
+    roots = [str(d) for d in dirs]
+    previous = cache.get("tracks", {}) if cache.get("roots") == roots else {}
+    updated = {}
     for d in dirs:
         if not d.exists():
             continue
-        for p in d.rglob("*"):
-            if p.suffix.lower() in SUPPORTED and not p.name.startswith("."):
-                info = track_info(p, dirs)
+        try:
+            for p in d.rglob("*"):
+                if p.suffix.lower() not in SUPPORTED or p.name.startswith("."):
+                    continue
                 try:
-                    info["added"] = p.stat().st_mtime
+                    stat = p.stat()
+                    if not p.is_file():
+                        continue
                 except OSError:
-                    info["added"] = 0
-                out.append(info)
+                    continue
+                key = str(p)
+                stamp = [stat.st_mtime_ns, stat.st_size]
+                entry = previous.get(key, {})
+                if entry.get("stamp") == stamp and isinstance(entry.get("info"), dict):
+                    info = entry["info"]
+                else:
+                    info = track_info(p, dirs)
+                updated[key] = {"stamp": stamp, "info": info}
+                out.append({**info, "added": stat.st_mtime})
+        except OSError:
+            continue
+    cache.clear()
+    cache.update(roots=roots, tracks=updated)
     out.sort(key=lambda t: (t["artist"].casefold(), t["album"].casefold(), t["title"].casefold()))
     return out
+
+
+def soulseek_setup(home=None):
+    """Return the folder Nicotine+ downloads into, writing a first-run config if the user has none.
+
+    The starter config puts finished downloads in ~/Music/Soulseek, keeps partial files outside the
+    library and leaves UPnP off so no router port is opened. An existing config is never changed.
+    """
+    home = Path(home) if home else Path.home()
+    config_home = Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config")
+    data = Path(os.environ.get("XDG_DATA_HOME") or home / ".local/share") / "nicotine"
+    config = config_home / "nicotine" / "config"
+    music = home / "Music" / "Soulseek"
+    if not config.exists() and not (home / ".nicotine").exists():
+        music.mkdir(parents=True, exist_ok=True)
+        config.parent.mkdir(parents=True, exist_ok=True)
+        config.write_text(f"[transfers]\ndownloaddir = {music}\nincompletedir = {data / 'incomplete'}\n\n"
+                          "[server]\nupnp = False\n")
+        return music
+    parser = configparser.ConfigParser(interpolation=None, delimiters=("=",), strict=False)
+    try:
+        parser.read(config if config.exists() else home / ".nicotine" / "config")
+        value = parser.get("transfers", "downloaddir", fallback="")
+    except (configparser.Error, OSError, UnicodeDecodeError):
+        value = ""
+    value = value.replace("${NICOTINE_DATA_HOME}", str(data))
+    return Path(os.path.expandvars(value)).expanduser() if value else data / "downloads"
 
 
 def fmt_time(secs):
@@ -1000,6 +1050,9 @@ class MusicWindow(Adw.ApplicationWindow):
         self._shuffle = False
         self._seeking = False
         self._scan_running = False
+        self._scan_pending = False
+        self._import_running = False
+        self._soulseek_used = False
 
         self._player = None
         if Gst is not None:
@@ -1015,7 +1068,8 @@ class MusicWindow(Adw.ApplicationWindow):
         search_btn = b_button(icon="search", kind="icon", tooltip="Search", on_click=lambda: self._search.entry.grab_focus())
         add_btn = b_button(icon="folder-plus", kind="icon", tooltip="Add music folder", on_click=self._add_folder)
         scan_btn = b_button(icon="refresh", kind="icon", tooltip="Rescan library", on_click=self._scan)
-        root.append(b_titlebar(self, "Music", end_widgets=[scan_btn, add_btn, search_btn]))
+        import_btn = b_button(icon="download", kind="icon", tooltip="Import audio files", on_click=self._import_files)
+        root.append(b_titlebar(self, "Music", end_widgets=[scan_btn, add_btn, import_btn, search_btn]))
 
         body = b_box("h", 0, vexpand=True)
         root.append(body)
@@ -1041,6 +1095,9 @@ class MusicWindow(Adw.ApplicationWindow):
         sb.append(pl_head)
         self._pl_box = b_box("v", 0)
         sb.append(self._pl_box)
+        sb.append(b_sb_label("Get music"))
+        sb.append(BSidebarItem("share", "Soulseek", large=True, on_click=lambda i: self._open_soulseek()))
+        self.connect("notify::is-active", self._on_active)
         sbs = Gtk.ScrolledWindow(); sbs.set_child(sb); sbs.set_size_request(220, -1)
         sbs.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         body.append(sbs)
@@ -1160,12 +1217,27 @@ class MusicWindow(Adw.ApplicationWindow):
     # ── scanning
     def _scan(self):
         if self._scan_running:
+            self._scan_pending = True
             return
         self._scan_running = True
         self._count.set_text("Scanning…")
 
         def work():
-            t = scan_library(self._dirs)
+            cache_file = STATE_FILE.with_name("metadata-cache.json")
+            try:
+                cache = json.loads(cache_file.read_text())
+                if not isinstance(cache, dict):
+                    cache = {}
+            except (OSError, ValueError):
+                cache = {}
+            t = scan_library(list(self._dirs), cache)
+            try:
+                cache_file.parent.mkdir(parents=True, exist_ok=True)
+                tmp = cache_file.with_suffix(".tmp")
+                tmp.write_text(json.dumps(cache))
+                tmp.replace(cache_file)
+            except OSError:
+                pass
             GLib.idle_add(self._scan_done, t)
         threading.Thread(target=work, daemon=True).start()
 
@@ -1174,7 +1246,89 @@ class MusicWindow(Adw.ApplicationWindow):
         self._scan_running = False
         self._by_path = {t["path"]: t for t in tracks}
         self._render()
+        if self._scan_pending:
+            self._scan_pending = False
+            self._scan()
         return False
+
+    def _import_files(self):
+        """Copy audio files into the user's Music folder without overwriting existing files."""
+        if self._import_running:
+            return
+        dlg = Gtk.FileDialog()
+        dlg.set_title("Import audio files")
+        filters = Gio.ListStore.new(Gtk.FileFilter)
+        audio = Gtk.FileFilter()
+        audio.set_name("Audio files")
+        for ext in sorted(SUPPORTED):
+            audio.add_pattern("*" + ext)
+            audio.add_pattern("*" + ext.upper())
+        filters.append(audio)
+        dlg.set_filters(filters)
+
+        def selected(d, result):
+            try:
+                files = d.open_multiple_finish(result)
+            except GLib.Error:
+                return
+            paths = [files.get_item(i).get_path() for i in range(files.get_n_items())]
+            paths = [Path(p) for p in paths if p and Path(p).suffix.lower() in SUPPORTED]
+            if not paths:
+                b_toast(self, "No supported local audio files selected")
+                return
+            self._import_running = True
+
+            def copy_files():
+                count = 0
+                errors = []
+                dest = Path.home() / "Music" / "Imported"
+                try:
+                    dest.mkdir(parents=True, exist_ok=True)
+                    for src in paths:
+                        target = None
+                        try:
+                            # Exclusive creation also protects files imported concurrently.
+                            for n in range(10000):
+                                name = src.name if n == 0 else f"{src.stem} ({n}){src.suffix}"
+                                candidate = dest / name
+                                try:
+                                    out = candidate.open("xb")
+                                except FileExistsError:
+                                    continue
+                                target = candidate
+                                with out, src.open("rb") as inp:
+                                    shutil.copyfileobj(inp, out)
+                                count += 1
+                                break
+                            else:
+                                errors.append(src.name)
+                        except OSError:
+                            if target:
+                                try:
+                                    target.unlink()
+                                except OSError:
+                                    pass
+                            errors.append(src.name)
+                except OSError:
+                    errors.extend(p.name for p in paths)
+                GLib.idle_add(import_done, count, errors)
+
+            threading.Thread(target=copy_files, daemon=True).start()
+
+        def import_done(count, errors):
+            self._import_running = False
+            msg = f"Imported {count} audio files"
+            if errors:
+                msg += f" · {len(errors)} failed"
+            b_toast(self, msg)
+            folder = Path.home() / "Music"
+            if folder not in self._dirs and not any(folder.is_relative_to(d) for d in self._dirs):
+                self._dirs.append(folder)
+                self._save_state()
+            self._scan()
+            return False
+
+        dlg.open_multiple(self, None, selected)
 
     def _add_folder(self):
         dlg = Gtk.FileDialog()
@@ -1191,6 +1345,45 @@ class MusicWindow(Adw.ApplicationWindow):
                 self._save_state()
                 self._scan()
         dlg.select_folder(self, None, done)
+
+    # ── Soulseek (through Nicotine+)
+    def _open_soulseek(self):
+        exe = shutil.which("nicotine")
+        if not exe:
+            b_dialog(self, "Nicotine+ is not installed",
+                     "Soulseek search and downloads use Nicotine+, a free open-source client. "
+                     "Install it with: sudo apt-get install nicotine", cancel=None)
+            return
+        if self._state.get("soulseek_notice"):
+            self._launch_soulseek(exe)
+            return
+
+        def accept():
+            self._state["soulseek_notice"] = True
+            self._save_state()
+            self._launch_soulseek(exe)
+        b_dialog(self, "Before you use Soulseek",
+                 "Soulseek is peer-to-peer and not anonymous: other users and the server can see your IP "
+                 "address unless a VPN is on. Download only music you have the right to copy. "
+                 "Nicotine+ will ask you to choose a username and password.", ok="Open Nicotine+", on_ok=accept)
+
+    def _launch_soulseek(self, exe):
+        try:
+            folder = soulseek_setup()
+            subprocess.Popen([exe], start_new_session=True,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except OSError as e:
+            b_toast(self, f"Could not open Nicotine+: {e.strerror or e}")
+            return
+        self._soulseek_used = True
+        if not any(folder == d or folder.is_relative_to(d) for d in self._dirs):
+            self._dirs.append(folder)
+            self._save_state()
+
+    def _on_active(self, *_):
+        # Coming back from Nicotine+: pick up what finished downloading.
+        if self._soulseek_used and self.is_active():
+            self._scan()
 
     # ── navigation
     def _show(self, view, album=None, artist=None, playlist=None):
@@ -1286,6 +1479,11 @@ class MusicWindow(Adw.ApplicationWindow):
     def _fill_grid(self, items, mode):
         while self._flow.get_first_child():
             self._flow.remove(self._flow.get_first_child())
+        if not items:
+            button = Gtk.Button(label="Import audio files")
+            button.set_tooltip_text("Copy audio files into your Music folder")
+            button.connect("clicked", lambda *_: self._import_files())
+            self._flow.append(button)
         cur = self._by_path.get(self._current) if self._current else None
         for title, sub, tracks in items:
             card = Gtk.Button()
@@ -1505,7 +1703,7 @@ class MusicWindow(Adw.ApplicationWindow):
 class MusicApp(Adw.Application):
     def __init__(self):
         super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
-        self.connect("activate", lambda a: MusicWindow(a).present())
+        self.connect("activate", lambda a: (a.get_active_window() or MusicWindow(a)).present())
 
 
 if __name__ == "__main__":

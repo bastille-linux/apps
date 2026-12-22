@@ -81,14 +81,14 @@
    "version": "0.2.0"
   },
   "music": {
-   "description": "Local music player: album grid, playlists, favourites (GStreamer)",
+   "description": "Music player with playlists, favourites and Soulseek downloads through Nicotine+",
    "files": {
     "icon.svg": "a9b9d85d5e7f7ba32607e3e4eb7a017bcdded1454e351fe2fad1d47af2a2a4e4",
-    "main.py": "e6efa56d524bf70a8594880b05c629cc884bcca669f0a0c2808da13f4a835aef"
+    "main.py": "30b8679e5b71d1b04a3096fbfb3c43e70fe39f43c943febac37422b522f7c8c7"
    },
    "id": "com.bastille.music",
    "name": "Music",
-   "version": "0.3.0"
+   "version": "0.5.0"
   },
   "notes": {
    "description": "Encrypted notes with PIN lock, tags and rendered Markdown",

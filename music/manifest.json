@@ -1,8 +1,8 @@
 {
   "id": "com.bastille.music",
   "name": "Music",
-  "description": "Local music player: album grid, playlists, favourites (GStreamer)",
-  "version": "0.3.0",
+  "description": "Music player with playlists, favourites and Soulseek downloads through Nicotine+",
+  "version": "0.5.0",
   "exec": "main.py",
   "deps": [
     "python3-gi",
@@ -10,6 +10,7 @@
     "gir1.2-adw-1",
     "gir1.2-gst-1.0",
     "gstreamer1.0-plugins-good",
-    "python3-mutagen"
+    "python3-mutagen",
+    "nicotine"
   ]
 }
